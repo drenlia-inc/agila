@@ -2,7 +2,7 @@ name: Security audit
 
 on:
   schedule:
-    # 07:00 America/Toronto (11:00 UTC)
+    # 11:00 UTC = 6:00 AM Toronto (EST) / 7:00 AM Toronto (EDT)
     - cron: "0 11 * * *"
   workflow_dispatch:
   push:
