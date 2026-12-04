@@ -546,6 +546,7 @@ async function completeOpenAiChat({
     return {
       ok: false,
       status: res.status,
+      detail: hint,
       error: `Provider returned HTTP ${res.status}.${hint ? ` ${hint}` : ''}`
     };
   }
@@ -595,6 +596,7 @@ async function completeAnthropicChat({
     return {
       ok: false,
       status: res.status,
+      detail: hint,
       error: `Anthropic returned HTTP ${res.status}.${hint ? ` ${hint}` : ''}`
     };
   }

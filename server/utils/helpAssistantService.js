@@ -109,6 +109,29 @@ function helpTabsHint(lang, isAdmin) {
     : 'Overview, Shortcuts, Kanban, List, Gantt';
 }
 
+function providerFailureMessage({ lang, isAdmin, status, detail }) {
+  const hint = detail ? ` ${detail}` : '';
+  const fr = lang === 'fr';
+  if (status === 401 || status === 403) {
+    if (fr) {
+      return isAdmin
+        ? `Le fournisseur d’IA a rejeté la clé API (HTTP ${status}). Mettez-la à jour dans Paramètres → IA.${hint}`
+        : `Le fournisseur d’IA a rejeté la clé API (HTTP ${status}). Un administrateur doit la mettre à jour.${hint}`;
+    }
+    return isAdmin
+      ? `The AI provider rejected the API key (HTTP ${status}). Update it in Settings → AI.${hint}`
+      : `The AI provider rejected the API key (HTTP ${status}). An administrator needs to update it.${hint}`;
+  }
+  if (fr) {
+    return status
+      ? `Le fournisseur d’IA a renvoyé une erreur (HTTP ${status}).${hint}`
+      : `Le fournisseur d’IA n’a pas pu répondre.${hint}`;
+  }
+  return status
+    ? `The AI provider returned an error (HTTP ${status}).${hint}`
+    : `The AI provider could not answer.${hint}`;
+}
+
 function unsureReply(lang, isAdmin) {
   const tabs = helpTabsHint(lang, isAdmin);
   return {
@@ -245,7 +268,21 @@ ${formatRetrievedLines(retrieved)}`;
   });
 
   if (!completion.ok) {
-    return { ok: false, error: completion.error || 'AI request failed', status: completion.status || 502 };
+    // Never forward the provider status. 401 is the session-expired signal
+    // for the API client and would log the user out.
+    const upstream = completion.status;
+    return {
+      ok: false,
+      status: 502,
+      error: upstream
+        ? providerFailureMessage({
+            lang,
+            isAdmin,
+            status: upstream,
+            detail: completion.detail || ''
+          })
+        : completion.error || (lang === 'fr' ? 'Le fournisseur d’IA n’a pas pu répondre.' : 'The AI provider could not answer.')
+    };
   }
 
   const parsed = parseModelJson(completion.text);

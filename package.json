@@ -11,7 +11,7 @@
     "start:prod": "concurrently \"./node_modules/.bin/vite preview --host 0.0.0.0 --port 3010\" \"node server/index.js\"",
     "version:generate": "node scripts/generate-version.js",
     "serve": "vite preview --port 3010 --host 0.0.0.0",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 1118",
     "audit:sql": "node scripts/audit-sql-columns.js",
     "audit:js": "node scripts/audit-js-identifiers.js",
     "audit:schema": "npm run audit:sql && npm run audit:js",
@@ -68,7 +68,7 @@
     "bcrypt": "6.0.0",
     "concurrently": "^8.2.2",
     "cors": "^2.8.5",
-    "dompurify": "^3.3.0",
+    "dompurify": "3.5.1",
     "exceljs": "4.4.0",
     "express": "5.1.0",
     "express-rate-limit": "8.6.1",
@@ -122,6 +122,9 @@
     "uuid": "^11.1.1",
     "browserslist": "4.28.8",
     "pacote": "21.5.1",
-    "js-yaml": "4.3.2"
+    "js-yaml": "4.3.2",
+    "engine.io-client": {
+      "ws": "^8.23.0"
+    }
   }
 }
