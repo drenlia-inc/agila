@@ -225,6 +225,8 @@ interface BoardTabsProps {
   trashOpen?: boolean;
   onToggleTrash?: () => void;
   onManageParticipants?: (boardId: string) => void;
+  /** Members dialog is open; keep this menu up until the user leaves it. */
+  participantsEditorOpen?: boolean;
 }
 
 // Droppable Board Tab Component for cross-board task drops
@@ -658,6 +660,7 @@ export default function BoardTabs({
   onManageParticipants,
   trashOpen = false,
   onToggleTrash,
+  participantsEditorOpen = false,
 }: BoardTabsProps) {
   const { t } = useTranslation('common');
   const { t: tTasks } = useTranslation('tasks');
@@ -671,6 +674,8 @@ export default function BoardTabs({
   const editingTitleRef = useRef('');
   const editingWipLimitRef = useRef('');
   const isSubmittingRef = useRef(false);
+  const participantsEditorOpenRef = useRef(participantsEditorOpen);
+  participantsEditorOpenRef.current = participantsEditorOpen;
   const [editMenuPosition, setEditMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
   const [deleteConfirmTaskCount, setDeleteConfirmTaskCount] = useState(0);
@@ -870,6 +875,7 @@ export default function BoardTabs({
 
   const handleTitleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (participantsEditorOpenRef.current) return;
     void saveBoardEdit();
   };
 
@@ -909,6 +915,7 @@ export default function BoardTabs({
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (!target) return;
+      if (participantsEditorOpenRef.current) return;
       if (editFormRef.current?.contains(target)) return;
       const anchor = document.querySelector(
         `[data-board-tab-id="${editingBoardId}"]`
@@ -1003,11 +1010,11 @@ export default function BoardTabs({
   });
 
   useEscapeDismiss(cancelBoardEdit, {
-    enabled: editingBoardId != null && boards.length > 0,
+    enabled: editingBoardId != null && boards.length > 0 && !participantsEditorOpen,
   });
 
   useFloatingOverlayDismiss(
-    Boolean(editingBoardId) && boards.length > 0,
+    Boolean(editingBoardId) && boards.length > 0 && !participantsEditorOpen,
     `board-tab:${editingBoardId || 'none'}:edit`,
     cancelBoardEdit
   );
@@ -1060,18 +1067,17 @@ export default function BoardTabs({
         ref={editFormRef}
         onSubmit={handleTitleSubmit}
         role="dialog"
-        aria-modal="true"
+        aria-modal={participantsEditorOpen ? undefined : true}
         aria-label={t('boardTabs.editBoard')}
         className="fixed z-[10050] w-[15rem] space-y-2 rounded-lg border border-gray-200 bg-white p-2.5 shadow-xl dark:border-gray-600 dark:bg-gray-800"
         data-floating-overlay=""
         style={{ top: editMenuPosition.top, left: editMenuPosition.left }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            cancelBoardEdit();
-          }
+          if (e.key !== 'Escape' || participantsEditorOpenRef.current) return;
+          e.preventDefault();
+          e.stopPropagation();
+          cancelBoardEdit();
         }}
       >
         <button type="submit" className="sr-only" tabIndex={-1} aria-hidden>
@@ -1117,10 +1123,9 @@ export default function BoardTabs({
               editingWipLimitRef.current = e.target.value;
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void saveBoardEdit();
-              }
+              if (e.key !== 'Enter' || participantsEditorOpenRef.current) return;
+              e.preventDefault();
+              void saveBoardEdit();
             }}
             className="w-[2.75rem] shrink-0 rounded-md border border-gray-300 bg-white px-1.5 py-1 text-center text-xs text-gray-900 [appearance:textfield] dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             disabled={isSubmitting}
@@ -1146,9 +1151,7 @@ export default function BoardTabs({
           <button
             type="button"
             onClick={() => {
-              const boardId = editingBoardId;
-              cancelBoardEdit();
-              if (boardId) onManageParticipants(boardId);
+              if (editingBoardId) onManageParticipants(editingBoardId);
             }}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-gray-200 dark:hover:bg-gray-700"
             data-help-target="board-members"
