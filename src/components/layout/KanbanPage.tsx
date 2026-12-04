@@ -1626,6 +1626,7 @@ const KanbanPage: React.FC<KanbanPageProps> = ({
           trashOpen={trashOpen}
           onToggleTrash={handleToggleTrash}
           onManageParticipants={isAdmin ? setParticipantsBoardId : undefined}
+          participantsEditorOpen={participantsBoardId != null}
         />
       </div>
 
@@ -2225,17 +2226,21 @@ const KanbanPage: React.FC<KanbanPageProps> = ({
 
       {participantsBoardId && (
         <div
-          className="fixed inset-0 z-[10050] flex items-center justify-center bg-slate-900/45 p-4"
+          className="fixed inset-0 z-[10060] flex items-center justify-center bg-slate-900/45 p-4"
           role="presentation"
+          data-board-participants-modal=""
           onMouseDown={(e) => {
+            e.stopPropagation();
             if (e.target === e.currentTarget) setParticipantsBoardId(null);
           }}
         >
           <div
             role="dialog"
             aria-modal="true"
+            tabIndex={-1}
+            autoFocus
             aria-label={t('boardTabs.participantsTitle', { ns: 'common' })}
-            className="w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-gray-700 dark:bg-gray-800"
+            className="w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl outline-none dark:border-gray-700 dark:bg-gray-800"
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-800 dark:text-gray-100">

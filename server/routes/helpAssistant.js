@@ -31,6 +31,7 @@ router.post('/chat', helpAssistantLimiter, async (req, res) => {
     });
 
     if (!result.ok) {
+      // Provider failures are 502 with a message. Do not pass through 401/403.
       return res.status(result.status || 502).json({ error: result.error });
     }
 
