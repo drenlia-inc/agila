@@ -125,6 +125,9 @@
     "js-yaml": "4.3.2",
     "engine.io-client": {
       "ws": "^8.23.0"
+    },
+    "exceljs": {
+      "unzipper": "^0.12.5"
     }
   }
 }
