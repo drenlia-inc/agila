@@ -1,6 +1,6 @@
 import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { DateColumnProps, GanttDragItem, DRAG_TYPES } from './types';
+import { DateColumnProps, GanttDragItem } from './types';
 
 export const DateColumn: React.FC<DateColumnProps> = ({ 
   date, 

@@ -802,7 +802,6 @@ const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   const [deleteReassignToUserId, setDeleteReassignToUserId] = useState<string>(''); // '' = System
   // Refs for button positioning and focus
   const deleteButtonRefs = useRef<{[key: string]: HTMLButtonElement | null}>({});
-  const actionButtonRefs = useRef<{[key: string]: {[type: string]: HTMLButtonElement | null}}>({});
   const noButtonRef = useRef<HTMLButtonElement>(null);
   const [deleteButtonPosition, setDeleteButtonPosition] = useState<{top: number, left: number, userId: string, maxHeight?: number} | null>(null);
 

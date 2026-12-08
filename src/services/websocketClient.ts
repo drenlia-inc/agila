@@ -154,7 +154,7 @@ class WebSocketClient {
       }
       
       // Trigger ready callbacks directly
-      this.readyCallbacks.forEach((callback, index) => {
+      this.readyCallbacks.forEach((callback, _index) => {
         callback();
       });
       
@@ -175,7 +175,7 @@ class WebSocketClient {
       });
     });
 
-    this.socket.on('disconnect', (reason) => {
+    this.socket.on('disconnect', (_reason) => {
       this.isConnected = false;
       
       // Trigger custom disconnect callbacks
@@ -238,7 +238,7 @@ class WebSocketClient {
       // For all other errors (network issues, server down, etc.), just log and continue
     });
 
-    this.socket.on('reconnect', (attemptNumber) => {
+    this.socket.on('reconnect', (_attemptNumber) => {
       this.isConnected = true;
       this.reconnectAttempts = 0;
     });

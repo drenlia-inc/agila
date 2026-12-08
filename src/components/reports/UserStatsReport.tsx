@@ -42,7 +42,7 @@ interface UserStatsReportProps {
   achievementsEnabled: boolean;
 }
 
-const UserStatsReport: React.FC<UserStatsReportProps> = ({ gamificationEnabled, achievementsEnabled }) => {
+const UserStatsReport: React.FC<UserStatsReportProps> = ({ gamificationEnabled: _gamificationEnabled, achievementsEnabled }) => {
   const { t, i18n } = useTranslation('common');
   const [data, setData] = useState<UserStatsData | null>(null);
   const [loading, setLoading] = useState(true);

@@ -74,7 +74,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
         const translatedError = translateBackendMessage(data.error);
         setError(translatedError || t('forgotPassword.failedToSendResetEmail'));
       }
-    } catch (error) {
+    } catch (_error) {
       setError(t('forgotPassword.networkError'));
     } finally {
       setIsLoading(false);

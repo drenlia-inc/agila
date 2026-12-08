@@ -29,7 +29,7 @@ interface UseMemberWebSocketProps {
 export const useMemberWebSocket = ({
   setMembers,
   setCurrentUser,
-  handleMembersUpdate,
+  handleMembersUpdate: _handleMembersUpdate,
   handleActivitiesUpdate,
   syncActivityDelta,
   handleSharedFilterViewsUpdate,

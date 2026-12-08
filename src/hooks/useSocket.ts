@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { initializeSocket, getSocket, disconnectSocket, isSocketConnected, joinBoard, leaveBoard, onSocketEvent, offSocketEvent } from '../utils/globalSocket';
+import { initializeSocket, getSocket, isSocketConnected, joinBoard, leaveBoard, onSocketEvent, offSocketEvent } from '../utils/globalSocket';
 
 interface UseSocketOptions {
   enabled?: boolean;
@@ -34,7 +34,7 @@ interface SocketEvents {
 }
 
 export function useSocket(options: UseSocketOptions = {}) {
-  const { enabled = true, onConnect, onDisconnect, onError } = options;
+  const { enabled = true, onConnect, onError } = options;
   const [isConnected, setIsConnected] = useState(() => isSocketConnected());
   const [error, setError] = useState<string | null>(null);
   

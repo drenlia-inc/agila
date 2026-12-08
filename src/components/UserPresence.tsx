@@ -16,7 +16,7 @@ interface OnlineUser {
   timestamp: string;
 }
 
-export default function UserPresence({ socket, currentUser, members, boardOnlineUsers = new Set() }: UserPresenceProps) {
+export default function UserPresence({ socket, currentUser, members }: UserPresenceProps) {
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
   const [showUserList, setShowUserList] = useState(false);
 

@@ -84,7 +84,7 @@ export const usePerformanceMonitor = (options: UsePerformanceMonitorOptions = {}
       try {
         observer.observe({ entryTypes: ['layout-shift', 'largest-contentful-paint', 'first-input', 'navigation'] });
         performanceObserverRef.current = observer;
-      } catch (e) {
+      } catch (_e) {
         // Fallback for older browsers
         observer.observe({ entryTypes: ['navigation'] });
         performanceObserverRef.current = observer;

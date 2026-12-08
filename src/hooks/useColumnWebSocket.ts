@@ -18,7 +18,7 @@ export const useColumnWebSocket = ({
   setBoards,
   setColumns,
   selectedBoardRef,
-  currentUser,
+  currentUser: _currentUser,
 }: UseColumnWebSocketProps) => {
   /** Full board column list from server (create+renumber or reorder); preserves tasks from prior state. */
   const applyServerColumnsLayout = useCallback(

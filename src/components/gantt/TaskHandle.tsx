@@ -6,7 +6,7 @@ export const TaskHandle: React.FC<TaskHandleProps> = React.memo(({
   taskId, 
   task, 
   handleType, 
-  onDateChange,
+  onDateChange: _onDateChange,
   taskColor 
 }) => {
   const dragType = handleType === 'start' ? DRAG_TYPES.TASK_START_HANDLE : DRAG_TYPES.TASK_END_HANDLE;
@@ -39,7 +39,6 @@ export const TaskHandle: React.FC<TaskHandleProps> = React.memo(({
     attributes,
     listeners,
     setNodeRef,
-    transform,
     isDragging
   } = useDraggable({
     id: dragData.id,

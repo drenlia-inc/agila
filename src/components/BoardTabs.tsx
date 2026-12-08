@@ -597,7 +597,7 @@ const RegularBoardTab: React.FC<{
   siteSettings?: { [key: string]: string };
   showTaskCount?: boolean;
   hasActiveFilters?: boolean;
-}> = ({ board, isSelected, onSelect, onEdit, onRemove, canDelete, taskCount, wipCount, effort = 0, effortTooltip, siteSettings, showTaskCount, hasActiveFilters = false }) => {
+}> = ({ board, isSelected, onSelect, onEdit: _onEdit, onRemove: _onRemove, canDelete: _canDelete, taskCount, wipCount, effort = 0, effortTooltip, siteSettings, showTaskCount, hasActiveFilters = false }) => {
   const { t } = useTranslation('common');
   return (
     <div className="relative group">
@@ -654,7 +654,7 @@ export default function BoardTabs({
   getTotalTaskCount,
   hasActiveFilters = false,
   draggedTask,
-  onTaskDropOnBoard,
+  onTaskDropOnBoard: _onTaskDropOnBoard,
   siteSettings,
   trashCount = 0,
   onManageParticipants,

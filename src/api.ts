@@ -1,4 +1,4 @@
-import axios, { CancelTokenSource } from 'axios';
+import axios from 'axios';
 import { TeamMember, Board, Task, Column, Comment } from './types';
 import { versionDetection } from './utils/versionDetection';
 import { handleAuthError } from './utils/authErrorHandler';

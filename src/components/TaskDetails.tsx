@@ -47,9 +47,6 @@ import { scrollViewportToTask } from '../utils/scrollViewportToTask';
 import { mergeTaskTagsWithLiveData, getTagDisplayStyle } from '../utils/tagUtils';
 import { getAuthenticatedAttachmentUrl } from '../utils/authImageUrl';
 import { truncateMemberName } from '../utils/memberUtils';
-import {
-  isAgentMemberId,
-} from '../utils/agentMemberUi';
 import AddTagModal from './AddTagModal';
 import AgentPanel from './AgentPanel';
 import type { AgentPanelView } from './AgentPanel';
@@ -62,12 +59,11 @@ import SprintSelector from './SprintSelector';
 import AgentStatusButton from './AgentStatusButton';
 import {
   AGENT_MEMBER_ID,
-  SYSTEM_MEMBER_ID,
   AGENT_DRAG_BLOCKING_STATUSES,
   TASK_TITLE_MAX_LENGTH,
   TASK_DESCRIPTION_MAX_LENGTH,
   COMMENT_MAX_LENGTH,
-  BLOCKED_REASON_MAX_LENGTH,
+  BLOCKED_REASON_MAX_LENGTH
 } from '../constants/appConstants';
 import { feDebug } from '../utils/clientDebug';
 import { commentTextToHtml } from '../utils/commentContent';
@@ -2470,23 +2466,13 @@ export default function TaskDetails({
                 {parentTask && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t('relationships.parent')}</label>
-                    <span 
-                      onClick={() => {
-                        const url = generateTaskUrl(parentTask.ticket, parentTask.projectId);
-                        detailsLog('🔗 TaskDetails Parent URL:', { 
-                          ticket: parentTask.ticket, 
-                          projectId: parentTask.projectId, 
-                          generatedUrl: url 
-                        });
-                        // Extract just the hash part for navigation
-                        const hashPart = url.split('#').slice(1).join('#');
-                        window.location.hash = hashPart;
-                      }}
+                    <a
+                      href={generateTaskUrl(parentTask.ticket, parentTask.projectId)}
                       className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline cursor-pointer transition-colors"
                       title={`${t('relationships.goToParent')} ${parentTask.ticket}`}
                     >
                       {parentTask.ticket}
-                    </span>
+                    </a>
                   </div>
                 )}
                 
@@ -2502,23 +2488,13 @@ export default function TaskDetails({
                           key={child.id}
                           className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full font-medium bg-blue-100 dark:bg-blue-950 dark:ring-1 dark:ring-blue-700/60 text-blue-900 dark:text-blue-100 hover:opacity-90 transition-opacity"
                         >
-                            <span 
-                              onClick={() => {
-                                const url = generateTaskUrl(child.ticket, child.projectId);
-                                detailsLog('🔗 TaskDetails Child URL:', { 
-                                  ticket: child.ticket, 
-                                  projectId: child.projectId, 
-                                  generatedUrl: url 
-                                });
-                                // Extract just the hash part for navigation
-                                const hashPart = url.split('#').slice(1).join('#');
-                                window.location.hash = hashPart;
-                              }}
+                            <a
+                              href={generateTaskUrl(child.ticket, child.projectId)}
                               className="text-blue-900 dark:text-blue-100 hover:text-blue-700 dark:hover:text-white hover:underline cursor-pointer transition-colors"
                               title={`${t('relationships.goToChild')} ${child.ticket}`}
                             >
                               {child.ticket}
-                            </span>
+                            </a>
                           {!isWritersLocked && (
                           <button
                             type="button"

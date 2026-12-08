@@ -1,6 +1,5 @@
 import i18n from 'i18next';
 import { Task, SearchFilters, Columns, Board, TeamMember, Column } from '../types';
-import { getTaskWatchers, getTaskCollaborators } from '../api';
 import { parseLocalDate } from './dateUtils';
 import { getColumnAgeDays } from './kanbanFlowUtils';
 

@@ -641,7 +641,7 @@ const ActivityFeed: React.FC<ActivityFeedProps> = ({
   };
 
   const formatActivityDescription = (activity: ActivityItem) => {
-    const { memberName, details, boardTitle, viaApi, projectId } = activity;
+    const { memberName, details, boardTitle, viaApi } = activity;
     const name = memberName || t('activityFeed.unknownUser');
     
     // Extract the main action from details

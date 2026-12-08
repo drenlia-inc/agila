@@ -86,7 +86,7 @@ export default function ResetPassword({ token, onBackToLogin, onResetSuccess, on
           const translatedError = translateBackendMessage(data.error);
           setError(translatedError || t('resetPassword.invalidToken'));
         }
-      } catch (error) {
+      } catch (_error) {
         setTokenValid(false);
         setError(t('resetPassword.failedToVerifyToken'));
       }
@@ -141,7 +141,7 @@ export default function ResetPassword({ token, onBackToLogin, onResetSuccess, on
         const translatedError = translateBackendMessage(data.error);
         setError(translatedError || t('resetPassword.failedToReset'));
       }
-    } catch (error) {
+    } catch (_error) {
       setError(t('resetPassword.networkError'));
     } finally {
       setIsLoading(false);

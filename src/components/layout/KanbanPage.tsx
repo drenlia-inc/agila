@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, Suspense } from 'react';
-import { DndContext, DragOverlay, useDroppable } from '@dnd-kit/core';
+import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ import {
   ColumnVisibilityWarning
 } from '../../types';
 import { TaskViewMode, ViewMode, loadUserPreferences, loadUserPreferencesAsync, updateAppSettingsPreference } from '../../utils/userPreferences';
-import { hasConfiguredSearchFilters, hasNonLinkSearchFilters, clearTaskSoftDelete, boardMatchesSelectedProjects } from '../../utils/taskUtils';
+import { hasNonLinkSearchFilters, clearTaskSoftDelete, boardMatchesSelectedProjects } from '../../utils/taskUtils';
 import {
   allTasksCheckedInColumn,
   checkedIdsInColumn,
@@ -29,7 +29,6 @@ import Tools, { ToolsHeaderControls } from '../Tools';
 import BoardMetrics from '../BoardMetrics';
 import SearchInterface from '../SearchInterface';
 import KanbanColumn from '../Column';
-import TaskCard from '../TaskCard';
 import BoardTabs from '../BoardTabs';
 import BoardTrashView from '../BoardTrashView';
 import BoardTrashCollapse from '../BoardTrashCollapse';
@@ -281,8 +280,8 @@ const KanbanPage: React.FC<KanbanPageProps> = ({
   filteredColumns,
   activeFilters,
   gridStyle,
-  sensors,
-  collisionDetection,
+  sensors: _sensors,
+  collisionDetection: _collisionDetection,
   canMutate = true,
   onSelectMember,
   onClearMemberSelections,
@@ -325,9 +324,9 @@ const KanbanPage: React.FC<KanbanPageProps> = ({
   getBoardWipTaskCountForBoard,
   getBoardWipEffortForBoard,
   getTotalTaskCountForBoard,
-  onDragStart,
-  onDragOver,
-  onDragEnd,
+  onDragStart: _onDragStart,
+  onDragOver: _onDragOver,
+  onDragEnd: _onDragEnd,
   onAddTask,
   columnWarnings,
   onDismissColumnWarning,
@@ -354,7 +353,7 @@ const KanbanPage: React.FC<KanbanPageProps> = ({
   onClearDragState,
   onTaskDragOver,
   onRefreshBoardData,
-  onSetDragCooldown,
+  onSetDragCooldown: _onSetDragCooldown,
   onTaskDrop,
   onSelectTask,
   onTaskDropOnBoard,
@@ -366,11 +365,11 @@ const KanbanPage: React.FC<KanbanPageProps> = ({
   // Task linking props
   isLinkingMode,
   linkingSourceTask,
-  linkingLine,
+  linkingLine: _linkingLine,
   onStartLinking,
-  onUpdateLinkingLine,
+  onUpdateLinkingLine: _onUpdateLinkingLine,
   onFinishLinking,
-  onCancelLinking,
+  onCancelLinking: _onCancelLinking,
   
   // Hover highlighting props
   hoveredLinkTask,
