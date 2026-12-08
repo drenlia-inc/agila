@@ -7,15 +7,14 @@ import TextAlign from '@tiptap/extension-text-align';
 import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
-import { 
-  Bold, 
-  Italic, 
-  Underline as UnderlineIcon, 
-  Link2, 
+import {
+  Bold,
+  Italic,
+  Underline as UnderlineIcon,
+  Link2,
   Paperclip,
   List,
   ListOrdered,
-  Check,
   X
 } from 'lucide-react';
 import { useFileUpload, createFileInput } from '../hooks/useFileUpload';
@@ -48,7 +47,6 @@ export default function CommentEditor({ onSubmit, onCancel, initialContent = '',
     pendingFiles: attachments,
     isUploading,
     uploadError,
-    addFiles,
     removeFile,
     clearFiles,
     handleFileInputChange,

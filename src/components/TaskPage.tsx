@@ -4,7 +4,7 @@ import { useTaskDetails } from '../hooks/useTaskDetails';
 import { Task, TeamMember, CurrentUser, Attachment } from '../types';
 import { ArrowLeft, Save, Clock, User, Calendar, AlertCircle, Tag, Users, Paperclip, Edit2, Plus, X, ChevronDown, ChevronUp, GitBranch, Trash2 } from 'lucide-react';
 import { parseTaskRoute } from '../utils/routingUtils';
-import { getTaskById, getMembers, getBoards, addWatcherToTask, removeWatcherFromTask, addCollaboratorToTask, removeCollaboratorFromTask, addTagToTask, removeTagFromTask, deleteComment, updateComment, fetchTaskAttachments, deleteAttachment, fetchCommentAttachments, getTaskRelationships, getAvailableTasksForRelationship, addTaskRelationship, removeTaskRelationship, getAllSprints } from '../api';
+import { getTaskById, getBoards, fetchTaskAttachments, deleteAttachment, fetchCommentAttachments, getTaskRelationships, getAvailableTasksForRelationship, addTaskRelationship, removeTaskRelationship, getAllSprints } from '../api';
 import { useFileUpload } from '../hooks/useFileUpload';
 import { generateTaskUrl } from '../utils/routingUtils';
 import { loadUserPreferences, updateUserPreference } from '../utils/userPreferences';
@@ -36,6 +36,8 @@ import TaskStatusSelect from './ui/TaskStatusSelect';
 import SprintSelector from './SprintSelector';
 import type { Tag } from '../types';
 import { useColumnDisplayTitle } from '../utils/columnDisplayTitle';
+import { useRelationshipCatalogRefresh } from '../hooks/useRelationshipCatalogRefresh';
+import websocketClient from '../services/websocketClient';
 import {
   formFieldClass,
   formInputLockedClass,
@@ -51,6 +53,99 @@ function toDateInputValue(value: string | null | undefined): string {
   if (!value) return '';
   const match = String(value).match(/^(\d{4}-\d{2}-\d{2})/);
   return match ? match[1] : '';
+}
+
+function hasOwn(obj: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function pickField<T>(obj: object, camel: string, snake?: string): { present: true; value: T } | { present: false } {
+  if (hasOwn(obj, camel)) return { present: true, value: (obj as Record<string, T>)[camel] };
+  if (snake && hasOwn(obj, snake)) return { present: true, value: (obj as Record<string, T>)[snake] };
+  return { present: false };
+}
+
+type RemoteTaskFields = {
+  id?: string;
+  title?: string;
+  description?: string;
+  ticket?: string | null;
+  status?: string;
+  tags?: Task['tags'];
+  watchers?: TeamMember[];
+  collaborators?: TeamMember[];
+  comments?: Task['comments'];
+  position?: number;
+};
+
+/** Apply a task-updated payload without dropping fields the event did not include. */
+function mergeRemoteTask(
+  prev: Task,
+  incoming: RemoteTaskFields,
+  boards: Array<{ id?: string; columns?: Record<string, { title?: string }> }>,
+): Task {
+  const next: Task = { ...prev };
+  const columnId = pickField<string>(incoming, 'columnId', 'columnid');
+  const boardId = pickField<string>(incoming, 'boardId', 'boardid');
+  const resolvedBoardId = boardId.present && boardId.value ? boardId.value : prev.boardId;
+  if (columnId.present && columnId.value) {
+    next.columnId = columnId.value;
+    const column = boards.find((board) => board?.id === resolvedBoardId)?.columns?.[columnId.value];
+    next.status = column?.title || incoming.status || prev.status;
+  }
+  if (boardId.present && boardId.value) next.boardId = boardId.value;
+
+  const title = pickField<string>(incoming, 'title');
+  if (title.present && title.value) next.title = title.value;
+  const description = pickField<string>(incoming, 'description');
+  if (description.present) next.description = description.value;
+  const ticket = pickField<string | null>(incoming, 'ticket');
+  if (ticket.present && ticket.value) next.ticket = ticket.value;
+
+  const memberId = pickField<string | null>(incoming, 'memberId', 'memberid');
+  if (memberId.present) next.memberId = memberId.value || null;
+  const requesterId = pickField<string | null>(incoming, 'requesterId', 'requesterid');
+  if (requesterId.present) next.requesterId = requesterId.value || null;
+
+  const startDate = pickField<string | null>(incoming, 'startDate', 'startdate');
+  if (startDate.present) next.startDate = toDateInputValue(startDate.value) || '';
+  const dueDate = pickField<string | null>(incoming, 'dueDate', 'duedate');
+  if (dueDate.present) next.dueDate = toDateInputValue(dueDate.value) || '';
+
+  const effort = pickField<number | null>(incoming, 'effort');
+  if (effort.present) next.effort = effort.value ?? 0;
+  const sprintId = pickField<string | null>(incoming, 'sprintId', 'sprint_id');
+  if (sprintId.present) next.sprintId = sprintId.value || null;
+
+  const priority = pickField<Task['priority']>(incoming, 'priority');
+  if (priority.present) next.priority = priority.value;
+  const priorityId = pickField<number | string | null>(incoming, 'priorityId', 'priority_id');
+  if (priorityId.present) {
+    next.priorityId = priorityId.value == null || priorityId.value === '' ? undefined : Number(priorityId.value);
+  }
+  const priorityName = pickField<string | null>(incoming, 'priorityName');
+  if (priorityName.present) next.priorityName = priorityName.value || undefined;
+  const priorityColor = pickField<string | null>(incoming, 'priorityColor');
+  if (priorityColor.present) next.priorityColor = priorityColor.value || undefined;
+
+  const isBlocked = pickField<boolean>(incoming, 'isBlocked', 'is_blocked');
+  if (isBlocked.present) next.isBlocked = Boolean(isBlocked.value);
+  const blockedReason = pickField<string | null>(incoming, 'blockedReason', 'blocked_reason');
+  if (blockedReason.present) next.blockedReason = blockedReason.value || null;
+
+  if (hasOwn(incoming, 'tags') && Array.isArray(incoming.tags)) next.tags = incoming.tags;
+  if (hasOwn(incoming, 'watchers') && Array.isArray(incoming.watchers)) next.watchers = incoming.watchers;
+  if (hasOwn(incoming, 'collaborators') && Array.isArray(incoming.collaborators)) {
+    next.collaborators = incoming.collaborators;
+  }
+  if (hasOwn(incoming, 'comments') && Array.isArray(incoming.comments)) next.comments = incoming.comments;
+
+  const attachmentCount = pickField<number | null>(incoming, 'attachmentCount');
+  if (attachmentCount.present) next.attachmentCount = attachmentCount.value ?? 0;
+  const position = pickField<number>(incoming, 'position');
+  if (position.present) next.position = position.value;
+
+  return next;
 }
 
 /** Normalize task payload from GET /tasks/:ticket (may include snake_case DB columns). */
@@ -94,8 +189,8 @@ export default function TaskPage({
   currentUser, 
   siteSettings, 
   members: propMembers, 
-  isPolling, 
-  lastPollTime, 
+  isPolling: _isPolling, 
+  lastPollTime: _lastPollTime, 
   onLogout, 
   onPageChange, 
   onRefresh, 
@@ -137,10 +232,11 @@ export default function TaskPage({
   const [childrenSearchTerm, setChildrenSearchTerm] = useState('');
   const [isLoadingRelationships, setIsLoadingRelationships] = useState(false);
 
-  const reloadRelationships = useCallback(async () => {
+  const reloadRelationships = useCallback(async (options?: { quiet?: boolean }) => {
     if (!task?.id) return;
 
-    setIsLoadingRelationships(true);
+    const quiet = options?.quiet === true;
+    if (!quiet) setIsLoadingRelationships(true);
     try {
       const relationshipsData = await getTaskRelationships(task.id);
       setRelationships(relationshipsData);
@@ -173,9 +269,38 @@ export default function TaskPage({
     } catch (error) {
       console.error('Error loading task relationships:', error);
     } finally {
-      setIsLoadingRelationships(false);
+      if (!quiet) setIsLoadingRelationships(false);
     }
   }, [task?.id]);
+
+  useRelationshipCatalogRefresh({
+    taskId: task?.id,
+    availableTasks: availableTasksForChildren,
+    parentTask,
+    childTasks,
+    relationships,
+    onRefresh: () => {
+      void reloadRelationships({ quiet: true });
+    },
+  });
+
+  // Linking or unlinking does not change the other task's title, so the catalog
+  // refresh above will not add or remove these chips.
+  useEffect(() => {
+    const taskId = task?.id;
+    if (!taskId) return;
+    const onRelationshipChanged = (data: { taskId?: string; toTaskId?: string }) => {
+      if (data.taskId === taskId || data.toTaskId === taskId) {
+        void reloadRelationships({ quiet: true });
+      }
+    };
+    websocketClient.onTaskRelationshipCreated(onRelationshipChanged);
+    websocketClient.onTaskRelationshipDeleted(onRelationshipChanged);
+    return () => {
+      websocketClient.offTaskRelationshipCreated(onRelationshipChanged);
+      websocketClient.offTaskRelationshipDeleted(onRelationshipChanged);
+    };
+  }, [task?.id, reloadRelationships]);
 
   // Collapsible sections state - always load from preferences if available
   const [collapsedSections, setCollapsedSections] = useState<{
@@ -311,6 +436,87 @@ export default function TaskPage({
 
     loadPageData();
   }, [taskId]);
+
+  // The task page does not share the board's task state. Copy live edits from other
+  // sessions onto this task; fields missing from the payload stay as they are.
+  useEffect(() => {
+    const taskId = task?.id;
+    if (!taskId) return;
+
+    const onUpdated = (data: { task?: RemoteTaskFields }) => {
+      const incoming = data?.task;
+      if (!incoming?.id || incoming.id !== taskId) return;
+      setTask((prev) => {
+        if (!prev || prev.id !== taskId) return prev;
+        return mergeRemoteTask(prev, incoming, boards);
+      });
+    };
+
+    const asComment = (
+      raw: (Task['comments'][number] & {
+        authorid?: string;
+        author_id?: string;
+        createdat?: string;
+        created_at?: string;
+        taskid?: string;
+      }) | undefined,
+    ): Task['comments'][number] | null => {
+      if (!raw?.id || !raw.text) return null;
+      const authorId = raw.authorId || raw.authorid || raw.author_id;
+      const createdAt = raw.createdAt || raw.createdat || raw.created_at;
+      if (!authorId || !createdAt) return null;
+      return {
+        ...raw,
+        id: raw.id,
+        text: raw.text,
+        authorId,
+        createdAt,
+        taskId: raw.taskId || raw.taskid || taskId,
+        attachments: Array.isArray(raw.attachments) ? raw.attachments : [],
+      };
+    };
+
+    const onCommentCreated = (data: { taskId?: string; comment?: Task['comments'][number] }) => {
+      if (data?.taskId !== taskId) return;
+      const comment = asComment(data.comment);
+      if (!comment) return;
+      setTask((prev) => {
+        if (!prev || prev.id !== taskId) return prev;
+        if ((prev.comments || []).some((row) => row.id === comment.id)) return prev;
+        return { ...prev, comments: [...(prev.comments || []), comment] };
+      });
+    };
+    const onCommentUpdated = (data: { taskId?: string; comment?: Task['comments'][number] }) => {
+      if (data?.taskId !== taskId) return;
+      const comment = asComment(data.comment);
+      if (!comment) return;
+      setTask((prev) => {
+        if (!prev || prev.id !== taskId) return prev;
+        return {
+          ...prev,
+          comments: (prev.comments || []).map((row) => (row.id === comment.id ? { ...row, ...comment } : row)),
+        };
+      });
+    };
+    const onCommentDeleted = (data: { taskId?: string; commentId?: string }) => {
+      if (data?.taskId !== taskId || !data.commentId) return;
+      setTask((prev) => {
+        if (!prev || prev.id !== taskId) return prev;
+        return { ...prev, comments: (prev.comments || []).filter((row) => row.id !== data.commentId) };
+      });
+    };
+
+    websocketClient.onTaskUpdated(onUpdated);
+    websocketClient.onCommentCreated(onCommentCreated);
+    websocketClient.onCommentUpdated(onCommentUpdated);
+    websocketClient.onCommentDeleted(onCommentDeleted);
+    return () => {
+      websocketClient.offTaskUpdated(onUpdated);
+      websocketClient.offCommentCreated(onCommentCreated);
+      websocketClient.offCommentUpdated(onCommentUpdated);
+      websocketClient.offCommentDeleted(onCommentDeleted);
+    };
+  }, [task?.id, boards]);
 
   // Load sprints for Schedule & Priority section
   useEffect(() => {
@@ -495,10 +701,12 @@ export default function TaskPage({
         })
       : editedTask.status || '';
 
-  // Keep blocked reason draft aligned when switching tasks
+  const blockedReasonFocusedRef = useRef(false);
+  // Follow a remote blocked-reason change unless this field is being typed in.
   useEffect(() => {
+    if (blockedReasonFocusedRef.current) return;
     setBlockedReasonDraft(editedTask.blockedReason || '');
-  }, [editedTask.id]);
+  }, [editedTask.id, editedTask.blockedReason]);
 
   // Direct attachment management (matching TaskDetails exactly)
   const [taskAttachments, setTaskAttachments] = useState<Array<{
@@ -519,7 +727,6 @@ export default function TaskPage({
     addFiles
   } = useFileUpload([], siteSettings);
   
-  const [isDeletingAttachment, setIsDeletingAttachment] = useState(false);
   const recentlyDeletedAttachmentsRef = useRef<Set<string>>(new Set());
   const [commentAttachments, setCommentAttachments] = useState<Record<string, Attachment[]>>({});
 
@@ -806,7 +1013,7 @@ export default function TaskPage({
     };
 
     loadAttachments();
-  }, [task?.id, isUploadingAttachments]);
+  }, [task?.id, task?.attachmentCount, isUploadingAttachments]);
 
   // Load comment attachments (matching TaskDetails)
   useEffect(() => {
@@ -1849,6 +2056,9 @@ export default function TaskPage({
                       value={blockedReasonDraft}
                       readOnly={fieldsLocked}
                       tabIndex={fieldsLocked ? -1 : undefined}
+                      onFocus={() => {
+                        blockedReasonFocusedRef.current = true;
+                      }}
                       onChange={(e) => {
                         const value = e.target.value;
                         setBlockedReasonDraft(value);
@@ -1859,6 +2069,7 @@ export default function TaskPage({
                         });
                       }}
                       onBlur={(e) => {
+                        blockedReasonFocusedRef.current = false;
                         const value = e.target.value.trim() || null;
                         setBlockedReasonDraft(e.target.value.trim());
                         handleTaskUpdate({
@@ -1957,23 +2168,13 @@ export default function TaskPage({
                   {parentTask && (
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('taskPage.parent')}:</label>
-                      <span 
-                        onClick={() => {
-                          const url = generateTaskUrl(parentTask.ticket, parentTask.projectId);
-                          pageLog('🔗 TaskPage Parent URL:', { 
-                            ticket: parentTask.ticket, 
-                            projectId: parentTask.projectId, 
-                            generatedUrl: url 
-                          });
-                          // Extract just the hash part for navigation
-                          const hashPart = url.split('#').slice(1).join('#');
-                          window.location.hash = hashPart;
-                        }}
+                      <a
+                        href={generateTaskUrl(parentTask.ticket, parentTask.projectId)}
                         className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline cursor-pointer transition-colors"
-                        title={`Go to parent task ${parentTask.ticket}`}
+                        title={`${t('relationships.goToParent')} ${parentTask.ticket}`}
                       >
                         {parentTask.ticket}
-                      </span>
+                      </a>
                     </div>
                   )}
                   
@@ -1989,23 +2190,13 @@ export default function TaskPage({
                             key={child.id}
                             className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full font-medium bg-blue-100 dark:bg-blue-950 dark:ring-1 dark:ring-blue-700/60 text-blue-900 dark:text-blue-100 hover:opacity-90 transition-opacity"
                           >
-                            <span 
-                              onClick={() => {
-                                const url = generateTaskUrl(child.ticket, child.projectId);
-                                pageLog('🔗 TaskPage Child URL:', { 
-                                  ticket: child.ticket, 
-                                  projectId: child.projectId, 
-                                  generatedUrl: url 
-                                });
-                                // Extract just the hash part for navigation
-                                const hashPart = url.split('#').slice(1).join('#');
-                                window.location.hash = hashPart;
-                              }}
+                            <a
+                              href={generateTaskUrl(child.ticket, child.projectId)}
                               className="text-blue-900 dark:text-blue-100 hover:text-blue-700 dark:hover:text-white hover:underline cursor-pointer transition-colors"
-                              title={`Go to child task ${child.ticket}`}
+                              title={`${t('relationships.goToChild')} ${child.ticket}`}
                             >
                               {child.ticket}
-                            </span>
+                            </a>
                             {!fieldsLocked && (
                             <button
                               type="button"

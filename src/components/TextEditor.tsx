@@ -155,7 +155,6 @@ export default function TextEditor({
   onAttachmentDelete,
   onImageRemovalNeeded,
   initialContent = '',
-  isEditing = false,
   showAttachments = false,
   placeholder,
   minHeight = '100px',
@@ -169,8 +168,7 @@ export default function TextEditor({
   editorClassName = '',
   resizable = true,
   compact = false,
-  attachmentContext = 'comment',
-  attachmentParentId,
+  attachmentParentId: _attachmentParentId,
   existingAttachments = [],
   // Image behavior control props with defaults
   allowImagePaste = true,
@@ -750,7 +748,7 @@ export default function TextEditor({
         if (!allowImageDelete) {
           const { state } = view;
           const { selection } = state;
-          const { $from, $to } = selection;
+          const { $from } = selection;
           
           // For specific deletion keys (Backspace, Delete)
           if (event.key === 'Backspace' || event.key === 'Delete') {

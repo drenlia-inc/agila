@@ -183,7 +183,7 @@ export default function ActivateAccount({ token, email, onBackToLogin, onAutoLog
       } else {
         throw new Error('Failed to get Google OAuth URL');
       }
-    } catch (error: any) {
+    } catch (_error: any) {
       setError(t('activateAccount.googleSignInFailed'));
       setIsLoading(false);
     }
@@ -245,7 +245,7 @@ export default function ActivateAccount({ token, email, onBackToLogin, onAutoLog
             : t('activateAccount.failedToActivate')
         );
       }
-    } catch (error) {
+    } catch (_error) {
       setError(t('activateAccount.networkError'));
     } finally {
       setIsLoading(false);

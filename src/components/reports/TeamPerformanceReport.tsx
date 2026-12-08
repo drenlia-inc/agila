@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Users, Calendar, RefreshCw, Trophy, CheckCircle2, MessageSquare, UserPlus, Printer, ChevronDown, Search, X } from 'lucide-react';
+import { Users, Calendar, RefreshCw, Trophy, CheckCircle2, MessageSquare, Printer, ChevronDown, Search, X } from 'lucide-react';
 import DateRangeSelector, { REPORT_DATE_FILTER_ROW_CLASS } from './DateRangeSelector';
 import { formDropdownSearchClass, formLabelClass, formPickerShellClass } from '../../utils/formFieldClasses';
 import { getBoards } from '../../api';

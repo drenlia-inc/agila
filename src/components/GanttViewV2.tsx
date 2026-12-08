@@ -6,15 +6,14 @@ import { Task, Columns, type Board, type PriorityOption, type Tag } from '../typ
 import GanttTaskList from './gantt/GanttTaskList';
 import GanttTimeline from './gantt/GanttTimeline';
 import { createPortal } from 'react-dom';
-import TaskDependencyArrows from './gantt/TaskDependencyArrows';
 import { DRAG_TYPES, GanttDragItem, GanttTaskSelectOptions } from './gantt/types';
 import { GanttHeader } from './gantt/GanttHeader';
 import { GanttHeaderLegendPortal } from './gantt/GanttHeaderLegendPortal';
 import { GanttOffscreenTaskIndicators } from './gantt/GanttOffscreenTaskIndicators';
-import { getAllPriorities, addTaskRelationship, removeTaskRelationship, getUserSettings, batchUpdateTasks } from '../api';
+import { getAllPriorities, addTaskRelationship, removeTaskRelationship, batchUpdateTasks } from '../api';
 import websocketClient from '../services/websocketClient';
-import { loadUserPreferencesAsync, saveUserPreferences, loadUserPreferences } from '../utils/userPreferences';
-import { useGanttScrollPosition, getLeftmostVisibleDateFromDOM } from '../hooks/useGanttScrollPosition';
+import { loadUserPreferencesAsync, saveUserPreferences } from '../utils/userPreferences';
+import { useGanttScrollPosition } from '../hooks/useGanttScrollPosition';
 import {
   clampGanttTaskColumnWidth,
   GANTT_TASK_COLUMN_DEFAULT_WIDTH,
@@ -523,8 +522,6 @@ const GanttViewV2 = ({
   
   // Scroll position persistence hook
   const {
-    isLoading: isScrollLoading,
-    lastSavedScrollDate,
     saveCurrentScrollPosition,
     flushPendingSave,
     getSavedScrollPosition,
@@ -1047,7 +1044,7 @@ const GanttViewV2 = ({
         const preferences = await loadUserPreferencesAsync();
         setTaskColumnWidth(clampGanttTaskColumnWidth(preferences.ganttTaskColumnWidth));
         setDayColumnWidth(normalizeGanttDayColumnWidth(preferences.ganttDayColumnWidth));
-      } catch (error) {
+      } catch (_error) {
         // Keep default value
       } finally {
         dayZoomHydratedRef.current = true;
@@ -1068,7 +1065,7 @@ const GanttViewV2 = ({
               ...currentPreferences,
               ganttTaskColumnWidth: taskColumnWidth
             });
-          } catch (error) {
+          } catch (_error) {
             // Silent fail to avoid blocking
           }
         });
@@ -1081,7 +1078,7 @@ const GanttViewV2 = ({
               ...currentPreferences,
               ganttTaskColumnWidth: taskColumnWidth
             });
-          } catch (error) {
+          } catch (_error) {
             // Silent fail to avoid blocking
           }
         }, 100);
@@ -1194,7 +1191,7 @@ const GanttViewV2 = ({
 
   // WebSocket listeners for priority updates
   useEffect(() => {
-    const handlePriorityUpdated = async (data: any) => {
+    const handlePriorityUpdated = async (_data: any) => {
       try {
         const priorities = await getAllPriorities();
         setPriorities(priorities);
@@ -1203,7 +1200,7 @@ const GanttViewV2 = ({
       }
     };
 
-    const handlePriorityCreated = async (data: any) => {
+    const handlePriorityCreated = async (_data: any) => {
       try {
         const priorities = await getAllPriorities();
         setPriorities(priorities);
@@ -1220,7 +1217,7 @@ const GanttViewV2 = ({
       );
     };
 
-    const handlePriorityReordered = async (data: any) => {
+    const handlePriorityReordered = async (_data: any) => {
       try {
         const priorities = await getAllPriorities();
         setPriorities(priorities);

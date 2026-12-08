@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, Suspense } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { TeamMember, Task, Column, Columns, Board, PriorityOption, Tag, QueryLog, DragPreview, ColumnVisibilityWarning } from './types';
-import { SavedFilterView, getSavedFilterView } from './api';
+import { SavedFilterView } from './api';
 import DebugPanel from './components/DebugPanel';
 import { ThemeProvider } from './contexts/ThemeContext';
 import ImpersonationBanner from './components/ImpersonationBanner';
@@ -62,7 +61,7 @@ import TaskLinkingOverlay from './components/TaskLinkingOverlay';
 import NetworkStatusIndicator from './components/NetworkStatusIndicator';
 import VersionUpdateBanner from './components/VersionUpdateBanner';
 import { useTaskDeleteConfirmation } from './hooks/useTaskDeleteConfirmation';
-import api, { getMembers, getBoards, getBoardFull, deleteTask, updateTask, reorderTasks, reorderColumns, reorderBoards, updateColumn, updateBoard, createTaskAtTop, createTask, copyTask, createColumn, createBoard, deleteColumn, deleteBoard, getBoardTrashCount, purgeBoard, getUserSettings, createUser, getUserStatus, getActivityFeed, ACTIVITY_FEED_DEFAULT_LIMIT, updateSavedFilterView, getCurrentUser, updateAppUrl, restoreTask, purgeTask, getTaskById, hashHasOAuthToken } from './api';
+import api, { getMembers, getBoards, getBoardFull, deleteTask, updateTask, reorderColumns, reorderBoards, updateColumn, updateBoard, createTaskAtTop, copyTask, createColumn, createBoard, deleteColumn, deleteBoard, getBoardTrashCount, purgeBoard, getUserSettings, getUserStatus, getActivityFeed, ACTIVITY_FEED_DEFAULT_LIMIT, updateSavedFilterView, updateAppUrl, restoreTask, purgeTask, getTaskById, hashHasOAuthToken } from './api';
 import { toast, ToastContainer } from './utils/toast';
 import { licenseLimitToastCopy } from './utils/licenseLimitToast';
 import { getWipStatus, hasWipLimit, getBoardWipTaskCount, getBoardWipTasks, isBoardWipActiveColumn } from './utils/kanbanFlowUtils';
@@ -108,15 +107,13 @@ import { formatToYYYYMMDD } from './utils/dateUtils';
 import websocketClient from './services/websocketClient';
 import { resolveActivityFeedPosition } from './utils/activityFeedPosition';
 import { isMobileViewport } from './utils/mobileViewport';
-import { loadUserPreferences, loadUserPreferencesAsync, mergeClearedKanbanVisibilityFilters, saveUserPreferences, updateUserPreference, updateActivityFeedPreference, loadAdminDefaults, TaskViewMode, ViewMode, isGloballySavingPreferences, registerSavingStateCallback, UserPreferences, clearAllUserPreferenceCookies } from './utils/userPreferences';
+import { loadUserPreferences, loadUserPreferencesAsync, mergeClearedKanbanVisibilityFilters, saveUserPreferences, updateUserPreference, loadAdminDefaults, TaskViewMode, ViewMode, isGloballySavingPreferences, registerSavingStateCallback, UserPreferences, clearAllUserPreferenceCookies } from './utils/userPreferences';
 import { resolveGuestLanguage, normalizeAppLanguage, getExplicitGuestLanguage, setExplicitGuestLanguage, consumeLanguageQueryParam } from './utils/guestLanguage';
-import { getAllPriorities, getAllTags, getTags, getPriorities, getSettings, getTaskWatchers, getTaskCollaborators, addTagToTask, removeTagFromTask, getBoardTaskRelationships, getTaskRelationships, getAllSprints, getUserSettings, removeTaskRelationship } from './api';
-import { 
-  DEFAULT_COLUMNS, 
-  DRAG_COOLDOWN_DURATION, 
-  TASK_CREATION_PAUSE_DURATION, 
-  BOARD_CREATION_PAUSE_DURATION,
-  DND_ACTIVATION_DISTANCE 
+import { getAllPriorities, getAllTags, addTagToTask, removeTagFromTask, getBoardTaskRelationships, getTaskRelationships, getAllSprints, getUserSettings, removeTaskRelationship } from './api';
+import {
+  DRAG_COOLDOWN_DURATION,
+  TASK_CREATION_PAUSE_DURATION,
+  BOARD_CREATION_PAUSE_DURATION
 } from './constants';
 import { feDebug } from './utils/clientDebug';
 import { dndLog } from './utils/dndDebug';
@@ -157,7 +154,7 @@ import { customCollisionDetection, calculateGridStyle } from './utils/dragDropUt
 import { clearCustomCursor } from './utils/cursorUtils';
 import { generateUniqueBoardName } from './utils/boardUtils';
 import { renumberColumns, isArchivedColumnFlag, reconcileVisibleColumnIds, sameColumnIdSet, applyFinishedColumnVisibility } from './utils/columnUtils';
-import { handleSameColumnReorder, handleCrossColumnMove, handleBulkMoveTasks, moveTaskToPosition, calculatePositionForIndex, renumberColumnAfterCopy, resolveKanbanDropIndex, columnPositionUpdates, restoreTaskPositionUpdates, applyBulkMove, TaskDropPlacement, TaskPositionUpdate } from './utils/taskReorderingUtils';
+import { handleSameColumnReorder, handleCrossColumnMove, handleBulkMoveTasks, moveTaskToPosition, renumberColumnAfterCopy, resolveKanbanDropIndex, columnPositionUpdates, restoreTaskPositionUpdates, applyBulkMove, TaskDropPlacement, TaskPositionUpdate } from './utils/taskReorderingUtils';
 import { columnWriteGeneration, columnWriteInFlight } from './utils/columnWriteGuard';
 import { getTaskColumnId, orderedCheckedTasksInColumn, snapshotTaskBoardLocation } from './utils/kanbanMultiSelect';
 import { useKanbanMultiSelect } from './hooks/useKanbanMultiSelect';
@@ -166,11 +163,11 @@ import { focusHeaderTaskSearch } from './utils/keyboardShortcutUtils';
 import { handleInviteUser as handleInviteUserUtil } from './utils/userInvitationUtils';
 import { notifyBoardTrashChanged, notifyLifecycleDataChanged } from './utils/boardTrashEvents';
 import BoardLimitReachedDialog, { BoardLimitInfo } from './components/BoardLimitReachedDialog';
-import { KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, DragStartEvent, DndContext, DragOverlay } from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { SimpleDragDropManager } from './components/dnd/SimpleDragDropManager';
 import SimpleDragOverlay from './components/dnd/SimpleDragOverlay';
-import { SYSTEM_MEMBER_ID, UNASSIGNED_MEMBER_FILTER_ID, WEBSOCKET_THROTTLE_MS } from './constants/appConstants';
+import { UNASSIGNED_MEMBER_FILTER_ID } from './constants/appConstants';
 import {
   checkInstanceStatusOnError,
   getDefaultPriorityName,
@@ -269,8 +266,6 @@ function AppContent() {
   const [isTaskMiniMode, setIsTaskMiniMode] = useState(false);
   const dragStartedRef = useRef<boolean>(false);
   
-  // Throttle WebSocket updates to prevent performance issues
-  const lastWebSocketUpdateRef = useRef<number>(0);
   const dragCooldownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [taskDetailsOptions, setTaskDetailsOptions] = useState<{ scrollToComments?: boolean }>({});
@@ -1267,7 +1262,7 @@ function AppContent() {
     const initializeAdminDefaults = async () => {
       try {
         await loadAdminDefaults();
-      } catch (error) {
+      } catch (_error) {
         // console.warn('Failed to load admin defaults:', error);
       }
     };
@@ -1471,7 +1466,7 @@ function AppContent() {
   const shouldPoll = false; // Temporarily disable polling to test WebSocket updates
   
   
-  const { isPolling, lastPollTime, updateLastPollTime } = useDataPolling({
+  const { isPolling, lastPollTime } = useDataPolling({
     enabled: shouldPoll,
     selectedBoard,
     currentBoards: boards,
@@ -2999,7 +2994,7 @@ function AppContent() {
           }
 
           // Member selection is now handled by a separate useEffect
-        } catch (error) {
+        } catch (_error) {
           // console.error('Failed to load initial data:', error);
           setSprintsReady(true);
         }
@@ -3525,7 +3520,7 @@ function AppContent() {
           : b
       ));
       await fetchQueryLogs();
-    } catch (error) {
+    } catch (_error) {
       // console.error('Failed to update board:', error);
     }
   };
@@ -3554,7 +3549,7 @@ function AppContent() {
       // Update backend
       await reorderBoards(boardId, newPosition);
       await fetchQueryLogs();
-    } catch (error) {
+    } catch (_error) {
       // console.error('Failed to reorder boards:', error);
       // Rollback by refreshing on error
       await refreshBoardData();
@@ -3591,7 +3586,7 @@ function AppContent() {
       }
       notifyLifecycleDataChanged();
       await fetchQueryLogs();
-    } catch (error) {
+    } catch (_error) {
       // console.error('Failed to remove board:', error);
     }
   };
@@ -4145,7 +4140,7 @@ function AppContent() {
       await addTagToTask(taskId, numericTagId);
       // Don't refresh - WebSocket event will handle the update in real-time
       // This ensures other users also see the tag immediately
-    } catch (error) {
+    } catch (_error) {
       // console.error('Failed to add tag to task:', error);
     }
   };
@@ -4157,7 +4152,7 @@ function AppContent() {
       await removeTagFromTask(taskId, numericTagId);
       // Refresh the task data to remove the tag
       await refreshBoardData();
-    } catch (error) {
+    } catch (_error) {
       // console.error('Failed to remove tag from task:', error);
     }
   };
@@ -4609,7 +4604,7 @@ function AppContent() {
       }
       
       await fetchQueryLogs();
-    } catch (error) {
+    } catch (_error) {
       toast.error(t('errors.updateColumnTitle'), t('errors.updateColumnMessage'));
     }
   };
@@ -5278,7 +5273,7 @@ function AppContent() {
           fetchQueryLogs();
         }, 0);
       });
-    } catch (error) {
+    } catch (_error) {
       await refreshBoardData();
     }
   }, [selectedBoard, fetchQueryLogs, refreshBoardData]);
@@ -5474,7 +5469,7 @@ function AppContent() {
       }
 
       await fetchQueryLogs();
-    } catch (error) {
+    } catch (_error) {
       toast.error(t('errors.createColumnTitle'), t('errors.createColumnMessage'));
     }
   };
@@ -5532,7 +5527,7 @@ function AppContent() {
       // Update database - use handleColumnReorder which handles refresh and renumbering
       await handleColumnReorder(active.id as string, finalTargetPosition);
       await fetchQueryLogs();
-    } catch (error) {
+    } catch (_error) {
       // console.error('Failed to reorder columns:', error);
       // Revert on error
       await refreshBoardData();
@@ -5872,7 +5867,7 @@ function AppContent() {
   // Handle selecting all members
   const handleDismissColumnWarning = useCallback((columnId: string) => {
     setColumnWarnings(prev => {
-      const { [columnId]: removed, ...rest } = prev;
+      const { [columnId]: _removed, ...rest } = prev;
       return rest;
     });
   }, []);
@@ -6365,7 +6360,7 @@ function AppContent() {
                 try {
                   const loadedMembers = await getMembers(taskFilters.includeSystem);
                   setMembers(loadedMembers);
-                } catch (error) {
+                } catch (_error) {
                   // console.error('❌ Failed to refresh members:', error);
                 }
               }}

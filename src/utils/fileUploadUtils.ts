@@ -116,7 +116,7 @@ export const uploadFiles = async (
   files: File[],
   options: FileUploadOptions = {}
 ): Promise<UploadedAttachment[]> => {
-  const { onProgress, onError, onSuccess } = options;
+  const { onError, onSuccess } = options;
   
   try {
     const uploadedAttachments = await Promise.all(

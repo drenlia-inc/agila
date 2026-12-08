@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { getAllTags, getAllPriorities, getAllSprints, getSettings } from '../api';
+import { getAllTags, getAllPriorities } from '../api';
 import { versionDetection } from '../utils/versionDetection';
 import { handleAuthError } from '../utils/authErrorHandler';
 import { instanceStatusIsBlocking } from '../components/layout/InstanceStatusBanner';
@@ -22,8 +22,8 @@ interface UseSettingsWebSocketProps {
 export const useSettingsWebSocket = ({
   setAvailableTags,
   setAvailablePriorities,
-  setAvailableSprints,
-  setSiteSettings, // Optional - SettingsContext handles settings updates
+  setAvailableSprints: _setAvailableSprints,
+  setSiteSettings: _setSiteSettings, // Optional - SettingsContext handles settings updates
   refreshMembers,
   versionStatus,
 }: UseSettingsWebSocketProps) => {

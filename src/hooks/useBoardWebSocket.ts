@@ -339,7 +339,7 @@ export const useBoardWebSocket = ({
     scheduleSettledBoardRefresh(refreshBoardDataRef.current);
   }, [setBoards, setColumns, selectedBoardRef, refreshBoardDataRef]);
 
-  const handleBoardReordered = useCallback((data: any) => {
+  const handleBoardReordered = useCallback((_data: any) => {
     // Refresh boards list to show new order
     if (refreshBoardDataRef.current) {
       refreshBoardDataRef.current();

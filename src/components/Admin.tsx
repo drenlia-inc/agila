@@ -332,7 +332,7 @@ const Admin: React.FC<AdminProps> = ({
     if (!isAdminAccount) return;
 
     // Tag management event handlers
-    const handleTagCreated = async (data: any) => {
+    const handleTagCreated = async (_data: any) => {
       try {
         const tags = await getTags();
         setTags(tags);
@@ -341,7 +341,7 @@ const Admin: React.FC<AdminProps> = ({
       }
     };
 
-    const handleTagUpdated = async (data: any) => {
+    const handleTagUpdated = async (_data: any) => {
       try {
         const tags = await getTags();
         setTags(tags);
@@ -350,7 +350,7 @@ const Admin: React.FC<AdminProps> = ({
       }
     };
 
-    const handleTagDeleted = async (data: any) => {
+    const handleTagDeleted = async (_data: any) => {
       try {
         const tags = await getTags();
         setTags(tags);
@@ -360,7 +360,7 @@ const Admin: React.FC<AdminProps> = ({
     };
 
     // Priority management event handlers
-    const handlePriorityCreated = async (data: any) => {
+    const handlePriorityCreated = async (_data: any) => {
       try {
         const priorities = await getPriorities();
         setPriorities(priorities);
@@ -369,7 +369,7 @@ const Admin: React.FC<AdminProps> = ({
       }
     };
 
-    const handlePriorityUpdated = async (data: any) => {
+    const handlePriorityUpdated = async (_data: any) => {
       try {
         const priorities = await getPriorities();
         setPriorities(priorities);
@@ -386,7 +386,7 @@ const Admin: React.FC<AdminProps> = ({
       );
     };
 
-    const handlePriorityReordered = async (data: any) => {
+    const handlePriorityReordered = async (_data: any) => {
       try {
         const priorities = await getPriorities();
         setPriorities(priorities);

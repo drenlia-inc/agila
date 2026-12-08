@@ -1164,7 +1164,9 @@ export async function getTaskRelationships(db, taskId) {
     JOIN tasks t2 ON tr.to_task_id = t2.id
     LEFT JOIN boards b1 ON t1.boardid = b1.id
     LEFT JOIN boards b2 ON t2.boardid = b2.id
-    WHERE tr.task_id = $1 OR tr.to_task_id = $1
+    WHERE (tr.task_id = $1 OR tr.to_task_id = $1)
+      AND t1.deleted_at IS NULL
+      AND t2.deleted_at IS NULL
     ORDER BY tr.created_at DESC
   `;
   
@@ -1303,6 +1305,7 @@ export async function getAvailableTasksForRelationship(db, taskId) {
     LEFT JOIN columns c ON t.columnid = c.id
     LEFT JOIN boards b ON t.boardid = b.id
     WHERE t.id != $1
+    AND t.deleted_at IS NULL
     AND t.id NOT IN (
       SELECT to_task_id FROM task_rels WHERE task_id = $1
       UNION

@@ -35,7 +35,7 @@ export const parseProjectRoute = (url: string = window.location.href): { isProje
     }
     
     return { isProjectRoute: false };
-  } catch (error) {
+  } catch (_error) {
     return { isProjectRoute: false };
   }
 };
@@ -85,7 +85,7 @@ export const parseTaskRoute = (url: string = window.location.href): { isTaskRout
     }
     
     return { isTaskRoute: false };
-  } catch (error) {
+  } catch (_error) {
     return { isTaskRoute: false };
   }
 };

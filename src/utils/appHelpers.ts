@@ -45,7 +45,7 @@ export const checkInstanceStatusOnError = async (
           isDismissed: false
         });
       }
-    } catch (statusError) {
+    } catch (_statusError) {
       setInstanceStatus({
         status: 'unavailable',
         message: '',

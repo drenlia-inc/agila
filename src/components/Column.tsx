@@ -214,7 +214,7 @@ function KanbanColumn({
   filteredTasks,
   members,
   currentUser,
-  selectedMembers,
+  selectedMembers: _selectedMembers,
   selectedTask,
   draggedTask,
   draggedColumn,
@@ -232,14 +232,14 @@ function KanbanColumn({
   onRemoveColumn,
   onAddColumn,
   showColumnDeleteConfirm,
-  onConfirmColumnDelete,
-  onCancelColumnDelete,
+  onConfirmColumnDelete: _onConfirmColumnDelete,
+  onCancelColumnDelete: _onCancelColumnDelete,
   getColumnTaskCount,
   onTaskDragStart,
   onTaskDragEnd,
-  onTaskDragOver,
+  onTaskDragOver: _onTaskDragOver,
   onSelectTask,
-  onTaskDrop,
+  onTaskDrop: _onTaskDrop,
   isAdmin = false,
   canMutate = true,
   taskViewMode = 'expand',
@@ -247,8 +247,8 @@ function KanbanColumn({
   availableTags = [],
   onTagAdd,
   onTagRemove,
-  onTaskEnterMiniMode,
-  onTaskExitMiniMode,
+  onTaskEnterMiniMode: _onTaskEnterMiniMode,
+  onTaskExitMiniMode: _onTaskExitMiniMode,
   boards,
   columns,
   
@@ -421,7 +421,6 @@ function KanbanColumn({
     }
   }, [isArchived]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [deleteButtonRef, setDeleteButtonRef] = useState<HTMLButtonElement | null>(null);
   const [shouldSelectAll, setShouldSelectAll] = useState(false);
   const columnHeaderRef = useRef<HTMLDivElement>(null);

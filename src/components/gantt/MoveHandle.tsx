@@ -13,7 +13,7 @@ interface MoveHandleProps {
 export const MoveHandle: React.FC<MoveHandleProps> = React.memo(({ 
   taskId, 
   task, 
-  onTaskMove,
+  onTaskMove: _onTaskMove,
   className = ""
 }) => {
   // Helper function to safely convert date to string

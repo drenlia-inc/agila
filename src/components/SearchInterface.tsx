@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, typ
 import { useTranslation } from 'react-i18next';
 import { X, ChevronDown, Check, ChevronUp, Save, Settings, RefreshCw, GitBranch, AlertCircle, Ban, Search } from 'lucide-react';
 import { Priority, PriorityOption, Tag, Columns, SearchFilters, Board, SearchFiltersChangeOptions } from '../types';
-import { getSavedFilterViews, getSharedFilterViews, createSavedFilterView, updateSavedFilterView, SavedFilterView } from '../api';
+import { getSavedFilterViews, createSavedFilterView, updateSavedFilterView, SavedFilterView } from '../api';
 import { loadUserPreferences, updateUserPreference } from '../utils/userPreferences';
 import ManageFiltersModal from './ManageFiltersModal';
 import ColumnFilterDropdown from './ColumnFilterDropdown';
@@ -21,11 +21,10 @@ import {
   formFilterTriggerClass,
   formChromeIconButtonClass,
   formDropdownSearchClass,
-  formInputEditableParts,
   formFilterPillDismissButtonClass,
   formFilterPillDismissIconClass,
   formFilterBulkClearChipClass,
-  formClearAllFiltersButtonClass,
+  formClearAllFiltersButtonClass
 } from '../utils/formFieldClasses';
 
 /** Save/apply filter dropdown — keep list scrollable before viewport edge. */
