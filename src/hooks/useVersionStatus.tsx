@@ -48,6 +48,8 @@ export const useVersionStatus = (): UseVersionStatusReturn => {
     newVersion: '',
   });
   const autoReloadStarted = useRef(false);
+  /** User closed the in-progress banner. Stay closed until the rollout is stable. */
+  const deployingDismissedRef = useRef(false);
 
   const navigateWithCacheBust = (targetVersion?: string) => {
     if (targetVersion) {
@@ -162,13 +164,23 @@ export const useVersionStatus = (): UseVersionStatusReturn => {
 
     const handleDeploying = (deploying: boolean, fleetVersion: string | null) => {
       if (deploying) {
-        setVersionInfo((prev) => ({
-          currentVersion: versionDetection.getInitialVersion() || prev.currentVersion,
-          newVersion: fleetVersion || prev.newVersion,
-        }));
-        setVersionBannerMode('deploying');
+        if (deployingDismissedRef.current) return;
+        setVersionInfo((prev) => {
+          const current = versionDetection.getInitialVersion() || prev.currentVersion;
+          const incoming = fleetVersion || '';
+          const newVersion =
+            incoming && incoming !== current
+              ? incoming
+              : prev.newVersion && prev.newVersion !== current
+                ? prev.newVersion
+                : incoming || prev.newVersion;
+          if (prev.currentVersion === current && prev.newVersion === newVersion) return prev;
+          return { currentVersion: current, newVersion };
+        });
+        setVersionBannerMode((mode) => (mode === 'deploying' ? mode : 'deploying'));
         return;
       }
+      deployingDismissedRef.current = false;
       setVersionBannerMode((mode) => (mode === 'deploying' ? 'hidden' : mode));
     };
 
@@ -181,6 +193,11 @@ export const useVersionStatus = (): UseVersionStatusReturn => {
   }, []);
 
   const handleDismissVersionBanner = () => {
+    if (versionBannerMode === 'deploying') {
+      deployingDismissedRef.current = true;
+      setVersionBannerMode('hidden');
+      return;
+    }
     setVersionBannerMode('hidden');
     // Only remember a skip for the *ready* (reload) banner. Dismissing
     // "update in progress" must not block the post-rollout refresh.
