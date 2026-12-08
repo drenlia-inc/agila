@@ -74,6 +74,7 @@ import { commentTextToHtml } from '../utils/commentContent';
 import { parseEffortUnit, isTaskSoftDeleted } from '../utils/taskUtils';
 import { userIsViewer } from '../utils/permissions';
 import websocketClient from '../services/websocketClient';
+import { useRelationshipCatalogRefresh } from '../hooks/useRelationshipCatalogRefresh';
 import {
   formFieldClass,
   formInputLockedClass,
@@ -310,10 +311,11 @@ export default function TaskDetails({
   const [childrenSearchTerm, setChildrenSearchTerm] = useState('');
   const [isLoadingRelationships, setIsLoadingRelationships] = useState(false);
 
-  const reloadRelationships = useCallback(async () => {
+  const reloadRelationships = useCallback(async (options?: { quiet?: boolean }) => {
     if (!task.id) return;
 
-    setIsLoadingRelationships(true);
+    const quiet = options?.quiet === true;
+    if (!quiet) setIsLoadingRelationships(true);
     try {
       const relationshipsData = await getTaskRelationships(task.id);
       setRelationships(relationshipsData);
@@ -345,9 +347,20 @@ export default function TaskDetails({
     } catch (error) {
       console.error('Error loading task relationships:', error);
     } finally {
-      setIsLoadingRelationships(false);
+      if (!quiet) setIsLoadingRelationships(false);
     }
   }, [task.id]);
+
+  useRelationshipCatalogRefresh({
+    taskId: task.id,
+    availableTasks: availableTasksForChildren,
+    parentTask,
+    childTasks,
+    relationships,
+    onRefresh: () => {
+      void reloadRelationships({ quiet: true });
+    },
+  });
 
   useEffect(() => {
     const maybeReloadRelationships = (data: { taskId?: string; toTaskId?: string }) => {
@@ -389,6 +402,7 @@ export default function TaskDetails({
   const recentlyDeletedAttachmentsRef = useRef<Set<string>>(new Set());
   const [lastSavedDescription, setLastSavedDescription] = useState(task.description || '');
   const [effortDraft, setEffortDraft] = useState(String(task.effort ?? 0));
+  const effortDirtyRef = useRef(false);
   const isUploadingRef = useRef(false);
   const taskAttachmentsRef = useRef(taskAttachments);
   const editedTaskRef = useRef(editedTask);
@@ -402,10 +416,15 @@ export default function TaskDetails({
     editedTaskRef.current = editedTask;
   }, [editedTask]);
 
-  // Keep effort text draft in sync when switching tasks or external updates
+  // Follow live effort unless this field has unsent keystrokes.
   useEffect(() => {
-    setEffortDraft(String(editedTask.effort ?? 0));
+    effortDirtyRef.current = false;
   }, [editedTask.id]);
+
+  useEffect(() => {
+    if (effortDirtyRef.current) return;
+    setEffortDraft(String(editedTask.effort ?? 0));
+  }, [editedTask.id, editedTask.effort]);
   
   // Watchers and Collaborators state
   const [taskWatchers, setTaskWatchers] = useState<TeamMember[]>(task.watchers || []);
@@ -942,6 +961,46 @@ export default function TaskDetails({
     
     loadTaskData();
   }, [task.id, task.watchers, task.collaborators]);
+
+  // Tag and priority catalogs are loaded with the task. Keep them current while the panel stays open.
+  useEffect(() => {
+    const refreshTags = async () => {
+      try {
+        setAvailableTags(await getAllTags());
+      } catch (error) {
+        console.error('Failed to refresh tags:', error);
+      }
+    };
+    const refreshPriorities = async () => {
+      try {
+        setAvailablePriorities(await getAllPriorities());
+      } catch (error) {
+        console.error('Failed to refresh priorities:', error);
+      }
+    };
+    const onPriorityDeleted = (data: { priorityId?: number | string }) => {
+      setAvailablePriorities((prev) =>
+        prev.filter((priority) => priority.id !== data.priorityId && priority.id !== Number(data.priorityId))
+      );
+    };
+
+    websocketClient.onTagCreated(refreshTags);
+    websocketClient.onTagUpdated(refreshTags);
+    websocketClient.onTagDeleted(refreshTags);
+    websocketClient.onPriorityCreated(refreshPriorities);
+    websocketClient.onPriorityUpdated(refreshPriorities);
+    websocketClient.onPriorityReordered(refreshPriorities);
+    websocketClient.onPriorityDeleted(onPriorityDeleted);
+    return () => {
+      websocketClient.offTagCreated(refreshTags);
+      websocketClient.offTagUpdated(refreshTags);
+      websocketClient.offTagDeleted(refreshTags);
+      websocketClient.offPriorityCreated(refreshPriorities);
+      websocketClient.offPriorityUpdated(refreshPriorities);
+      websocketClient.offPriorityReordered(refreshPriorities);
+      websocketClient.offPriorityDeleted(onPriorityDeleted);
+    };
+  }, []);
 
   // Sync taskTags with task.tags when task prop changes
   useEffect(() => {
@@ -2162,6 +2221,7 @@ export default function TaskDetails({
                   onChange={(e) => {
                     const v = e.target.value;
                     if (v === '' || /^\d{0,4}$/.test(v)) {
+                      effortDirtyRef.current = true;
                       setEffortDraft(v);
                     }
                   }}
@@ -2169,6 +2229,12 @@ export default function TaskDetails({
                     if (!(isSubmitting || isWritersLocked)) e.currentTarget.select();
                   }}
                   onBlur={() => {
+                    const dirty = effortDirtyRef.current;
+                    effortDirtyRef.current = false;
+                    if (!dirty) {
+                      setEffortDraft(String(editedTask.effort ?? 0));
+                      return;
+                    }
                     const trimmed = effortDraft.trim();
                     const n = trimmed === '' ? 0 : parseInt(trimmed, 10);
                     const effort = Number.isFinite(n) && n >= 0 ? Math.min(n, 9999) : 0;

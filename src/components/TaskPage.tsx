@@ -36,6 +36,7 @@ import TaskStatusSelect from './ui/TaskStatusSelect';
 import SprintSelector from './SprintSelector';
 import type { Tag } from '../types';
 import { useColumnDisplayTitle } from '../utils/columnDisplayTitle';
+import { useRelationshipCatalogRefresh } from '../hooks/useRelationshipCatalogRefresh';
 import {
   formFieldClass,
   formInputLockedClass,
@@ -137,10 +138,11 @@ export default function TaskPage({
   const [childrenSearchTerm, setChildrenSearchTerm] = useState('');
   const [isLoadingRelationships, setIsLoadingRelationships] = useState(false);
 
-  const reloadRelationships = useCallback(async () => {
+  const reloadRelationships = useCallback(async (options?: { quiet?: boolean }) => {
     if (!task?.id) return;
 
-    setIsLoadingRelationships(true);
+    const quiet = options?.quiet === true;
+    if (!quiet) setIsLoadingRelationships(true);
     try {
       const relationshipsData = await getTaskRelationships(task.id);
       setRelationships(relationshipsData);
@@ -173,9 +175,20 @@ export default function TaskPage({
     } catch (error) {
       console.error('Error loading task relationships:', error);
     } finally {
-      setIsLoadingRelationships(false);
+      if (!quiet) setIsLoadingRelationships(false);
     }
   }, [task?.id]);
+
+  useRelationshipCatalogRefresh({
+    taskId: task?.id,
+    availableTasks: availableTasksForChildren,
+    parentTask,
+    childTasks,
+    relationships,
+    onRefresh: () => {
+      void reloadRelationships({ quiet: true });
+    },
+  });
 
   // Collapsible sections state - always load from preferences if available
   const [collapsedSections, setCollapsedSections] = useState<{
