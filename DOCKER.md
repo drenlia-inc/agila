@@ -323,7 +323,9 @@ PostgreSQL is also started by Compose (not shown above).
 | Core | `NODE_ENV`, `DOCKER_ENV=true`, `PORT` (default `3222`), `VITE_API_URL` |
 | Services | `REDIS_URL` (default `redis://redis:6379`), `POSTGRES_*` |
 | Security | `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY`, `ALLOWED_ORIGINS` |
-| Optional | `DEMO_ENABLED`, `LICENSE_ENABLED`, `APP_VERSION`, `RUNNER_TOKEN` |
+| Optional | `DEMO_ENABLED`, `LICENSE_ENABLED`, `RUNNER_TOKEN` |
+
+The version shown in Help and Admin → Licensing comes from `package.json` via `server/version.json`, not from an environment variable.
 
 Health endpoint: `/health` (database connectivity; used by Docker health checks).
 
