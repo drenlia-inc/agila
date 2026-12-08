@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '../../utils/toast';
-import { Save, Trophy, TrendingUp, Settings, Database, Eye, EyeOff } from 'lucide-react';
+import { Save, Trophy, TrendingUp, Settings, Database, Eye } from 'lucide-react';
 import { useSettings } from '../../contexts/SettingsContext';
 import {
   ADMIN_NUMERIC_INPUT_CLASS,
@@ -14,11 +14,10 @@ import {
 import { AdminFieldDraftControls } from './AdminFieldDraftControls';
 import { AdminUnsavedHint } from './AdminUnsavedChanges';
 import {
-  adminFieldClass,
   adminInputShortClass,
   adminInputLockedShortClass,
   adminSettingsLabelClass,
-  adminSettingsLabelLockedClass,
+  adminSettingsLabelLockedClass
 } from './AdminSection';
 import { formSecondaryButtonClass } from '../../utils/formFieldClasses';
 import EnumPicker from '../ui/EnumPicker';

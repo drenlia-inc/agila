@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Clock, MessageCircle, Calendar, Paperclip, Pencil, Ban, Plus } from 'lucide-react';
 import { FirstLineEndAnchor } from './FirstLineEndAnchor';
 import { ModernCheckbox } from './ModernCheckbox';
-import { Task, TeamMember, Priority, PriorityOption, CurrentUser, Tag } from '../types';
+import { Task, TeamMember, PriorityOption, CurrentUser, Tag } from '../types';
 import { TaskViewMode } from '../utils/userPreferences';
 import TaskCardToolbar from './TaskCardToolbar';
 import AddCommentModal from './AddCommentModal';
@@ -32,7 +32,7 @@ import { mergeTaskTagsWithLiveData, getTagDisplayStyle } from '../utils/tagUtils
 import { useSortable } from '@dnd-kit/sortable';
 import { getAuthenticatedAttachmentUrl } from '../utils/authImageUrl';
 import { CSS } from '@dnd-kit/utilities';
-import { setDndGloballyDisabled, isDndGloballyDisabled } from '../utils/globalDndState';
+import { isDndGloballyDisabled } from '../utils/globalDndState';
 import DOMPurify from 'dompurify';
 import TextEditor from './TextEditor';
 import { KanbanChromeTooltip, CHROME_TOOLTIP_PANEL_SURFACE_CLASS, CHROME_TOOLTIP_SURFACE_CLASS } from './KanbanChromeTooltip';

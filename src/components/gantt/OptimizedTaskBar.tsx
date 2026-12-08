@@ -38,7 +38,7 @@ interface OptimizedTaskBarProps {
 export const OptimizedTaskBar = ({
   task,
   gridPosition,
-  taskIndex,
+  taskIndex: _taskIndex,
   currentHoverDate,
   activeDragItem,
   getPriorityColor,
@@ -53,7 +53,7 @@ export const OptimizedTaskBar = ({
   );
 
   // Memoize position calculations
-  const { startIndex, endIndex, offsetLeft, offsetWidth } = useMemo(() => {
+  const { offsetLeft, offsetWidth } = useMemo(() => {
     let startIdx = gridPosition.startDayIndex;
     let endIdx = gridPosition.endDayIndex;
 

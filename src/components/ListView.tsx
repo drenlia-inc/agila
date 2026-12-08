@@ -1,11 +1,11 @@
-import React, { useState, useMemo, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useAppHeaderStickyTop } from '../hooks/useAppHeaderStickyTop';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronUp, Eye, EyeOff, Menu, X, Check, Trash2, Copy, FileText, ChevronLeft, ChevronRight, MessageCircle, UserPlus, Plus, Paperclip, Calendar, GitBranch, Link2 } from 'lucide-react';
-import { Task, TeamMember, Priority, PriorityOption, Tag, Columns, Board, CurrentUser } from '../types';
+import { ChevronDown, ChevronUp, Eye, EyeOff, Menu, X, Trash2, Copy, MessageCircle, UserPlus, Plus, Paperclip, Calendar, GitBranch, Link2 } from 'lucide-react';
+import { Task, TeamMember, PriorityOption, Tag, Columns, Board, CurrentUser } from '../types';
 import { TaskViewMode, getEffectiveUserPreferences, subscribeToUserPreferences, updateUserPreference, ColumnVisibility } from '../utils/userPreferences';
-import { formatToYYYYMMDD, formatToYYYYMMDDHHmmss, parseLocalDate } from '../utils/dateUtils';
+import { formatToYYYYMMDD, formatToYYYYMMDDHHmmss } from '../utils/dateUtils';
 import { formatMembersTooltip } from '../utils/taskUtils';
 import { getBoardColumns, addTagToTask, removeTagFromTask, createComment } from '../api';
 import DOMPurify from 'dompurify';

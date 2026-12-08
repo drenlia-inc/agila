@@ -375,7 +375,7 @@ export const useTaskFilters = ({
       try {
         const view = await getSavedFilterView(viewId);
         await applySavedFilterView(view);
-      } catch (error) {
+      } catch (_error) {
         updateCurrentUserPreference('currentFilterViewId', null);
       }
     },

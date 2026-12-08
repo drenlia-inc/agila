@@ -1,5 +1,5 @@
 import { useCallback, useRef, useEffect, RefObject } from 'react';
-import { Board, Columns, Task, TeamMember } from '../types';
+import { Board, Columns, Task } from '../types';
 import { getBoardTaskRelationships } from '../api';
 import { feDebug } from '../utils/clientDebug';
 import { dedupeTasksInColumns, stripTaskFromAllColumns, applyRestoredTaskToColumns } from '../utils/taskReorderingUtils';
@@ -201,7 +201,7 @@ export const useTaskWebSocket = ({
       
       // Process moves: Remove from source, preserve full task data
       const movedTasksData = new Map<string, any>(); // Store full task data for moved tasks
-      moves.forEach(({ taskId, fromColumn, toColumn, data }) => {
+      moves.forEach(({ taskId, fromColumn, toColumn: _toColumn, data: _data }) => {
         const sourceColumn = updatedColumns[fromColumn];
         if (!sourceColumn || !sourceColumn.tasks) return;
         
@@ -272,7 +272,7 @@ export const useTaskWebSocket = ({
         
         
         // Process each update for this column
-        columnUpdates.forEach(({ taskId, data, isMove }) => {
+        columnUpdates.forEach(({ taskId, data, isMove: _isMove }) => {
           // Ignore tasks that were recently deleted (prevents reappearing after deletion)
           if (recentlyDeletedTasksRef.current?.has(taskId)) {
             wsHookLog('🚫 [Batch] Ignoring task-updated for recently deleted task:', taskId);

@@ -134,7 +134,7 @@ const AdminMailTab: React.FC<AdminMailTabProps> = ({
   showTestEmailErrorModal,
   testEmailError,
   onCloseTestErrorModal,
-  onAutoSave,
+  onAutoSave: _onAutoSave,
   onSettingsReload,
   onApplySettingsPatch,
 }) => {

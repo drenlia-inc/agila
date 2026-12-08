@@ -360,11 +360,9 @@ const buildArrowPathFromDraft = (draft: RouteDraft, trunkBump = 0): string => {
 const TaskDependencyArrows: React.FC<TaskDependencyArrowsProps> = ({
   ganttTasks,
   taskPositions,
-  isRelationshipMode = false,
-  onCreateRelationship,
+  onCreateRelationship: _onCreateRelationship,
   onDeleteRelationship,
   relationships = [],
-  dateRange = [],
   taskViewMode = 'expand',
   dayColumnWidth = 40,
 }) => {

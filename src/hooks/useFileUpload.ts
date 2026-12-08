@@ -1,13 +1,11 @@
 import { useState, useCallback, useRef } from 'react';
-import { 
-  uploadFiles, 
-  uploadTaskAttachments, 
+import {
+  uploadFiles,
+  uploadTaskAttachments,
   uploadCommentAttachments,
   handleFileInputChange,
-  createTempAttachment,
   validateFiles,
   FileValidationConfig,
-  DEFAULT_FILE_CONFIG,
   getAdminValidationConfig,
   UploadedAttachment,
   FileUploadOptions,

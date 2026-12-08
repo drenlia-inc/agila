@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Calendar, Plus, Edit2, Trash2, Save, X, CheckCircle } from 'lucide-react';
+import { Calendar, Plus, Edit2, Trash2, Save, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { toast } from '../../utils/toast';
 import { getAllSprints, getSprintUsage, deleteSprint, createSprint, updateSprint } from '../../api';

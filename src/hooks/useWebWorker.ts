@@ -46,7 +46,6 @@ export const useWebWorker = (options: UseWebWorkerOptions = {}) => {
   const {
     workerPath = '/gantt-worker.js',
     timeout = 10000, // 10 seconds
-    maxRetries = 2,
     fallbackToMainThread = true
   } = options;
 

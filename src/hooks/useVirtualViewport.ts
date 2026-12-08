@@ -43,14 +43,13 @@ export const useVirtualViewport = (options: UseVirtualViewportOptions = {}) => {
     bufferDays = 20,
     chunkSize = 30,
     maxDays = 120,
-    daysBeforeToday = 0,
     allTasks = [],
     isDuringDrag = false,
     boardId = 'default'
   } = options;
 
   // Performance monitoring
-  const { recordMetric, measureFunction, startMeasurement } = usePerformanceMonitor({
+  const { measureFunction, startMeasurement } = usePerformanceMonitor({
     enableConsoleLog: false,
     sampleRate: 0.1 // Sample 10% of operations
   });
@@ -62,9 +61,8 @@ export const useVirtualViewport = (options: UseVirtualViewportOptions = {}) => {
 
   // Web Worker for heavy computations
   const { 
-    generateDates: workerGenerateDates, 
+    generateDates: workerGenerateDates,
     isWorkerSupported,
-    getWorkerStatus 
   } = useWebWorker({
     timeout: 8000,
     fallbackToMainThread: true

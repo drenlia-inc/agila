@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useEffect } from 'react';
+import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
 import { Task } from '../../types';
@@ -131,12 +131,12 @@ const TaskBar = ({
   isSelected,
   isMultiSelectMode,
   isRelationshipMode,
-  taskViewMode,
+  taskViewMode: _taskViewMode,
   activeDragItem,
-  currentHoverDate,
+  currentHoverDate: _currentHoverDate,
   dateRange,
   getPriorityColor,
-  onSelectTask,
+  onSelectTask: _onSelectTask,
   onTaskSelect,
   onRelationshipClick,
   localDragState,

@@ -27,7 +27,7 @@ interface LoginProps {
   onForgotPassword?: () => void;
 }
 
-export default function Login({ onLogin, siteSettings, hasDefaultAdmin = true, intendedDestination, onForgotPassword }: LoginProps) {
+export default function Login({ onLogin, siteSettings, intendedDestination, onForgotPassword }: LoginProps) {
   const { t, i18n } = useTranslation('auth');
   const { t: tCommon } = useTranslation('common');
   const {

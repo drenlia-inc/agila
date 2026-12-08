@@ -12,7 +12,24 @@ type BoardColumnOption = {
   position?: number;
 };
 
-function mapColumn(row: any, fallbackBoardId: string): BoardColumnOption | null {
+/** Column row as sent by the columns API and column websocket events. */
+type ColumnWire = {
+  id?: string;
+  title?: string;
+  boardId?: string;
+  boardid?: string;
+  board_id?: string;
+  position?: number;
+};
+
+type ColumnEvent = {
+  boardId?: string;
+  columnId?: string;
+  column?: ColumnWire;
+  columns?: ColumnWire[];
+};
+
+function mapColumn(row: ColumnWire | null | undefined, fallbackBoardId: string): BoardColumnOption | null {
   const id = row?.id;
   if (!id) return null;
   return {
@@ -71,15 +88,15 @@ export default function TaskStatusSelect({
     };
     load();
 
-    const sameBoard = (data: { boardId?: string }) => data?.boardId === boardId;
-    const replaceFromList = (rows: any[]) => {
+    const sameBoard = (data: ColumnEvent | undefined) => data?.boardId === boardId;
+    const replaceFromList = (rows: ColumnWire[]) => {
       const next = rows
         .map((row) => mapColumn(row, boardId))
         .filter((row): row is BoardColumnOption => row != null);
       setColumns(sortColumns(next));
     };
 
-    const onCreated = (data: { boardId?: string; column?: any; columns?: any[] }) => {
+    const onCreated = (data: ColumnEvent) => {
       if (!sameBoard(data)) return;
       if (Array.isArray(data.columns) && data.columns.length > 0) {
         replaceFromList(data.columns);
@@ -87,7 +104,7 @@ export default function TaskStatusSelect({
       }
       load();
     };
-    const onUpdated = (data: { boardId?: string; column?: any }) => {
+    const onUpdated = (data: ColumnEvent) => {
       if (!sameBoard(data) || !data.column?.id) return;
       const mapped = mapColumn(data.column, boardId);
       if (!mapped) return;
@@ -99,11 +116,11 @@ export default function TaskStatusSelect({
         return sortColumns(next);
       });
     };
-    const onDeleted = (data: { boardId?: string; columnId?: string }) => {
+    const onDeleted = (data: ColumnEvent) => {
       if (!sameBoard(data) || !data.columnId) return;
       setColumns((prev) => prev.filter((column) => column.id !== data.columnId));
     };
-    const onReordered = (data: { boardId?: string; columns?: any[] }) => {
+    const onReordered = (data: ColumnEvent) => {
       if (!sameBoard(data)) return;
       if (Array.isArray(data.columns) && data.columns.length > 0) {
         replaceFromList(data.columns);

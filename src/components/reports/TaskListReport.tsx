@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { List, Calendar, RefreshCw, FileText, Tag as TagIcon, User, AlertCircle, Printer, ChevronDown, Search, X } from 'lucide-react';
+import { List, Calendar, RefreshCw, Printer, ChevronDown, Search, X } from 'lucide-react';
 import DateRangeSelector, { REPORT_DATE_FILTER_ROW_CLASS } from './DateRangeSelector';
 import EnumPicker from '../ui/EnumPicker';
 import { formDropdownSearchClass, formLabelClass, formPickerShellClass } from '../../utils/formFieldClasses';

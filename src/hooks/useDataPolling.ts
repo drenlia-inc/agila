@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Board, TeamMember, Columns, SiteSettings, PriorityOption } from '../types';
+import { Board, TeamMember, Columns, PriorityOption } from '../types';
 import { POLLING_INTERVAL } from '../constants';
 import * as api from '../api';
 import { getAllPriorities, getActivityFeed, getSharedFilterViews, SavedFilterView, getBoardTaskRelationships } from '../api';
@@ -293,7 +293,7 @@ export const useDataPolling = ({
         }
 
         setLastPollTime(new Date());
-      } catch (error) {
+      } catch (_error) {
         // Silent error handling for polling
       }
     };

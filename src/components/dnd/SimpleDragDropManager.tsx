@@ -330,7 +330,7 @@ export const SimpleDragDropManager: React.FC<SimpleDragDropManagerProps> = React
   children,
   currentBoardId,
   columns,
-  boards,
+  boards: _boards,
   isOnline = true,
   onTaskMove,
   onTaskMoveToDifferentBoard,
@@ -1159,7 +1159,7 @@ export const SimpleDragDropManager: React.FC<SimpleDragDropManagerProps> = React
         }
         // Note: column-middle is for tasks only, not columns, so we don't handle it here
       }
-    } catch (error) {
+    } catch (_error) {
       // console.error('❌ Drag operation failed:', error);
     } finally {
       // Always clear drag UI state (preview, dragged task) — including when `over` was null

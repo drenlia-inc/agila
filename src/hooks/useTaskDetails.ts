@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Task, TeamMember, Comment, Attachment, Tag, PriorityOption, CurrentUser, TaskUpdateOptions } from '../types';
 import { createComment, uploadFile, updateTask, deleteComment, updateComment, fetchCommentAttachments, getAllTags, getTaskTags, addTagToTask, removeTagFromTask, getAllPriorities, addWatcherToTask, removeWatcherFromTask, addCollaboratorToTask, removeCollaboratorFromTask, fetchTaskAttachments, addTaskAttachments, deleteAttachment } from '../api';
-import { getLocalISOString, formatToYYYYMMDDHHmmss } from '../utils/dateUtils';
+import { getLocalISOString } from '../utils/dateUtils';
 import { generateUUID } from '../utils/uuid';
 import websocketClient from '../services/websocketClient';
 import { getAuthenticatedAttachmentUrl } from '../utils/authImageUrl';
@@ -24,7 +24,7 @@ export const useTaskDetails = ({
   members,
   currentUser,
   onUpdate,
-  siteSettings,
+  siteSettings: _siteSettings,
   boards,
   canMutate: canMutateProp,
 }: UseTaskDetailsProps) => {
@@ -68,6 +68,8 @@ export const useTaskDetails = ({
   }));
 
   const [hasChanges, setHasChanges] = useState(false);
+  /** Last task snapshot applied from the parent, used to tell local edits from remote ones. */
+  const serverSnapshotRef = useRef<Task | null>(null);
 
   // Update editedTask when task prop changes (e.g., when data is loaded)
   useEffect(() => {
@@ -102,32 +104,76 @@ export const useTaskDetails = ({
         );
 
     const nextComments = normalizeComments(task.comments as Comment[]);
-    const taskIdChanged = task.id !== editedTask.id;
-    const prevIds = (editedTask.comments || []).map((c) => c.id).sort().join(',');
-    const nextIds = nextComments.map((c) => c.id).sort().join(',');
-    const commentsChanged = prevIds !== nextIds;
+    const previousServer = serverSnapshotRef.current;
+    let switchedTask = false;
+    const commentSig = (comments: Comment[] | undefined) =>
+      (comments || []).map((comment) => `${comment.id}\n${comment.text}`).join('\n---\n');
+    const tagSig = (tags: Tag[] | undefined) =>
+      (tags || []).map((tag) => String(tag.id)).sort().join(',');
 
-    if (taskIdChanged || commentsChanged) {
-      setEditedTask((prev) => ({
-        ...(taskIdChanged ? task : prev),
-        ...(!taskIdChanged
-          ? {
-              // Keep local edits for same task; refresh comments from server
-              title: task.title ?? prev.title,
-              description: task.description ?? prev.description,
-              watchers: task.watchers ?? prev.watchers,
-              collaborators: task.collaborators ?? prev.collaborators,
-              tags: task.tags ?? prev.tags,
-            }
-          : {}),
-        id: task.id,
-        memberId: task.memberId ?? null,
-        requesterId: task.requesterId ?? null,
-        comments: nextComments
-      }));
-      if (taskIdChanged) {
-        setHasChanges(false);
+    setEditedTask((prev) => {
+      if (task.id !== prev.id) {
+        switchedTask = true;
+        return {
+          ...task,
+          memberId: task.memberId ?? null,
+          requesterId: task.requesterId ?? null,
+          comments: nextComments,
+        };
       }
+
+      const dirty = (key: keyof Task) =>
+        previousServer != null && prev[key] !== previousServer[key];
+      const next: Task = { ...prev };
+      const assign = <K extends keyof Task>(key: K) => {
+        if (dirty(key)) return;
+        next[key] = task[key];
+      };
+
+      assign('title');
+      assign('description');
+      assign('ticket');
+      assign('memberId');
+      assign('requesterId');
+      assign('startDate');
+      assign('dueDate');
+      assign('effort');
+      assign('priority');
+      assign('priorityId');
+      assign('priorityName');
+      assign('priorityColor');
+      assign('sprintId');
+      assign('isBlocked');
+      assign('blockedReason');
+      assign('columnId');
+      assign('boardId');
+      assign('status');
+      assign('attachmentCount');
+      assign('position');
+
+      const serverCommentsChanged =
+        previousServer == null ||
+        commentSig(task.comments as Comment[]) !== commentSig(previousServer.comments);
+      const localCommentsMatchServer =
+        previousServer == null ||
+        commentSig(prev.comments) === commentSig(previousServer.comments);
+      if (serverCommentsChanged && localCommentsMatchServer) {
+        next.comments = nextComments;
+      }
+      const serverTagsChanged =
+        Array.isArray(task.tags) &&
+        (previousServer == null || tagSig(task.tags) !== tagSig(previousServer.tags));
+      const localTagsMatchServer =
+        previousServer == null || tagSig(prev.tags) === tagSig(previousServer.tags);
+      if (serverTagsChanged && localTagsMatchServer) {
+        next.tags = task.tags;
+      }
+
+      return next;
+    });
+    serverSnapshotRef.current = task;
+    if (switchedTask) {
+      setHasChanges(false);
     }
   }, [task, members]);
 
@@ -289,6 +335,12 @@ export const useTaskDetails = ({
     setTaskWatchers(task.watchers || []);
     setTaskCollaborators(task.collaborators || []);
   }, [task.id, task.watchers, task.collaborators]);
+
+  // Tag chips read this list, not editedTask.tags.
+  useEffect(() => {
+    if (!task.id || !Array.isArray(task.tags)) return;
+    setTaskTags(task.tags);
+  }, [task.id, task.tags]);
 
   // Handle task field updates
   const handleTaskUpdate = useCallback((updates: Partial<Task>) => {
@@ -633,7 +685,7 @@ export const useTaskDetails = ({
   // WebSocket event listeners for real-time updates
   useEffect(() => {
     // Tag management event handlers
-    const handleTagCreated = async (data: any) => {
+    const handleTagCreated = async (_data: any) => {
       try {
         const tags = await getAllTags();
         setAvailableTags(tags);
@@ -642,7 +694,7 @@ export const useTaskDetails = ({
       }
     };
 
-    const handleTagUpdated = async (data: any) => {
+    const handleTagUpdated = async (_data: any) => {
       try {
         const tags = await getAllTags();
         setAvailableTags(tags);
@@ -651,7 +703,7 @@ export const useTaskDetails = ({
       }
     };
 
-    const handleTagDeleted = async (data: any) => {
+    const handleTagDeleted = async (_data: any) => {
       try {
         const tags = await getAllTags();
         setAvailableTags(tags);
@@ -661,7 +713,7 @@ export const useTaskDetails = ({
     };
 
     // Priority management event handlers
-    const handlePriorityCreated = async (data: any) => {
+    const handlePriorityCreated = async (_data: any) => {
       try {
         const priorities = await getAllPriorities();
         setAvailablePriorities(priorities);
@@ -670,7 +722,7 @@ export const useTaskDetails = ({
       }
     };
 
-    const handlePriorityUpdated = async (data: any) => {
+    const handlePriorityUpdated = async (_data: any) => {
       try {
         const priorities = await getAllPriorities();
         setAvailablePriorities(priorities);
@@ -687,7 +739,7 @@ export const useTaskDetails = ({
       );
     };
 
-    const handlePriorityReordered = async (data: any) => {
+    const handlePriorityReordered = async (_data: any) => {
       try {
         const priorities = await getAllPriorities();
         setAvailablePriorities(priorities);
