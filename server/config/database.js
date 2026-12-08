@@ -1171,13 +1171,6 @@ const initializeDefaultData = async (db, tenantId = null) => {
       }
     }
 
-    // Override APP_VERSION from environment variable if present (during initial setup)
-    if (process.env.APP_VERSION) {
-      await wrapQuery(db.prepare('INSERT INTO settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP'), 'INSERT')
-        .run('APP_VERSION', process.env.APP_VERSION);
-      console.log(`✅ Set APP_VERSION=${process.env.APP_VERSION} from environment variable`);
-    }
-
     // Set MAIL_MANAGED=true for licensed instances (basic/pro plans)
     if (process.env.LICENSE_ENABLED === 'true') {
       const supportType = process.env.SUPPORT_LEVEL || 'basic';
@@ -1510,10 +1503,9 @@ const initializeDefaultData = async (db, tenantId = null) => {
     console.error('Error cleaning up orphaned members:', error);
   }
 
-  // Update APP_VERSION on every startup (from version.json or environment variable)
-  // Priority: 1) version.json (build-time), 2) ENV variable (runtime)
-  // Admin → Licensing display only. Browser reload / banners use Redis fleet
-  // deploy state + version.json (see deployStateService.js), not this row.
+  // Keep settings.APP_VERSION equal to version.json. The env var is only a
+  // fallback when that file is missing. Help and Admin → Licensing read
+  // GET /api/version, not this row.
   let appVersion = null;
   let versionChanged = false;
   

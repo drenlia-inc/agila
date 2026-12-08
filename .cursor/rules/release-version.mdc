@@ -1,0 +1,22 @@
+---
+description: Product version source and the next Agila release number
+alwaysApply: true
+---
+
+# Release version (Agila)
+
+Help and Admin → Licensing → License Status both show `version` from `GET /api/version` (`server/version.json`). Do not display `settings.APP_VERSION`.
+
+`scripts/generate-version.js` builds that string from `package.json` `version` plus the git commit. Do not take the product version from the `APP_VERSION` environment variable, and do not put `APP_VERSION` back into the compose files.
+
+## Current numbers
+
+- `package.json` is still `0.99-beta`. That is what a build prints until it is bumped.
+- GitHub release **1.0.1** (2026-12-04, commit `b1f0b57`) is already published. Do not move that tag.
+- `main` has moved past `1.0.1`.
+
+## Next release
+
+The next published release is **1.0.2**.
+
+When cutting it, bump `package.json` `version` to `1.0.2` (and the lockfile root version) in the same change as the `1.0.2` git tag. Do not tag a release while `package.json` still says `0.99-beta`.

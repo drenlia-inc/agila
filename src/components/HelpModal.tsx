@@ -374,6 +374,7 @@ export default function HelpModal({
   });
   const [searchFocused, setSearchFocused] = useState(false);
   const [releaseDate, setReleaseDate] = useState<string | null>(null);
+  const [releaseVersion, setReleaseVersion] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const firstMatchRef = useRef<HTMLElement | null>(null);
   const highlightCancelRef = useRef<(() => void) | null>(null);
@@ -445,8 +446,10 @@ export default function HelpModal({
         const data = await response.json();
         const buildTime = typeof data?.buildTime === 'string' ? data.buildTime : null;
         const dateMatch = buildTime?.match(/^(\d{4}-\d{2}-\d{2})/);
-        if (!cancelled && dateMatch) {
-          setReleaseDate(dateMatch[1]);
+        const version = typeof data?.version === 'string' ? data.version : '';
+        if (!cancelled) {
+          if (dateMatch) setReleaseDate(dateMatch[1]);
+          if (version) setReleaseVersion(version);
         }
       } catch {
         // Keep version-only footer when build time is unavailable
@@ -2639,10 +2642,12 @@ export default function HelpModal({
           <span className="text-xs sm:text-sm text-slate-500 dark:text-gray-400 tabular-nums">
             {releaseDate
               ? t('help.versionLabelWithDate', {
-                  version: versionDetection.getInitialVersion() || '0.9-beta',
+                  version: releaseVersion || versionDetection.getInitialVersion() || '0.9-beta',
                   date: releaseDate,
                 })
-              : t('help.versionLabel', { version: versionDetection.getInitialVersion() || '0.9-beta' })}
+              : t('help.versionLabel', {
+                  version: releaseVersion || versionDetection.getInitialVersion() || '0.9-beta',
+                })}
           </span>
           <div className="flex items-center gap-2">
             <button

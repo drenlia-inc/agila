@@ -49,11 +49,11 @@ try {
 // Build timestamp (prefer env var from Docker build arg)
 const buildTime = process.env.BUILD_TIME || new Date().toISOString();
 
-// Generate version string (semantic-version-gitCommit)
-// Example: 1.2.3-a1b2c3d or 0.9-beta-a1b2c3d
-const version = process.env.APP_VERSION 
-  ? `${process.env.APP_VERSION}-${gitCommit}`
-  : `${packageVersion}-${gitCommit}`;
+// Product version is package.json. Do not take it from APP_VERSION — that env
+// var drifted (0.99-beta / 1.0.0) from the GitHub release. Next release: bump
+// package.json to 1.0.2 in the same change as the 1.0.2 tag.
+// Example: 1.0.2-a1b2c3d
+const version = `${packageVersion}-${gitCommit}`;
 
 // Create version object
 const versionInfo = {
