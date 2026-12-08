@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBoardColumns } from '../../api';
+import websocketClient from '../../services/websocketClient';
 import { useColumnDisplayTitle } from '../../utils/columnDisplayTitle';
 import EnumPicker, { type EnumOption } from './EnumPicker';
 
@@ -10,6 +11,21 @@ type BoardColumnOption = {
   boardId: string;
   position?: number;
 };
+
+function mapColumn(row: any, fallbackBoardId: string): BoardColumnOption | null {
+  const id = row?.id;
+  if (!id) return null;
+  return {
+    id,
+    title: row.title || '',
+    boardId: row.boardId || row.boardid || row.board_id || fallbackBoardId,
+    position: row.position,
+  };
+}
+
+function sortColumns(rows: BoardColumnOption[]): BoardColumnOption[] {
+  return [...rows].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+}
 
 export default function TaskStatusSelect({
   boardId,
@@ -40,24 +56,72 @@ export default function TaskStatusSelect({
       return;
     }
     let cancelled = false;
-    void getBoardColumns(boardId)
-      .then((rows) => {
-        if (cancelled) return;
-        const next = (rows || [])
-          .map((row) => ({
-            id: row.id,
-            title: row.title,
-            boardId: row.boardId || boardId,
-            position: row.position,
-          }))
-          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-        setColumns(next);
-      })
-      .catch(() => {
-        if (!cancelled) setColumns([]);
+    const load = () => {
+      void getBoardColumns(boardId)
+        .then((rows) => {
+          if (cancelled) return;
+          const next = (rows || [])
+            .map((row) => mapColumn(row, boardId))
+            .filter((row): row is BoardColumnOption => row != null);
+          setColumns(sortColumns(next));
+        })
+        .catch(() => {
+          if (!cancelled) setColumns([]);
+        });
+    };
+    load();
+
+    const sameBoard = (data: { boardId?: string }) => data?.boardId === boardId;
+    const replaceFromList = (rows: any[]) => {
+      const next = rows
+        .map((row) => mapColumn(row, boardId))
+        .filter((row): row is BoardColumnOption => row != null);
+      setColumns(sortColumns(next));
+    };
+
+    const onCreated = (data: { boardId?: string; column?: any; columns?: any[] }) => {
+      if (!sameBoard(data)) return;
+      if (Array.isArray(data.columns) && data.columns.length > 0) {
+        replaceFromList(data.columns);
+        return;
+      }
+      load();
+    };
+    const onUpdated = (data: { boardId?: string; column?: any }) => {
+      if (!sameBoard(data) || !data.column?.id) return;
+      const mapped = mapColumn(data.column, boardId);
+      if (!mapped) return;
+      setColumns((prev) => {
+        const idx = prev.findIndex((column) => column.id === mapped.id);
+        if (idx === -1) return sortColumns([...prev, mapped]);
+        const next = [...prev];
+        next[idx] = { ...next[idx], ...mapped };
+        return sortColumns(next);
       });
+    };
+    const onDeleted = (data: { boardId?: string; columnId?: string }) => {
+      if (!sameBoard(data) || !data.columnId) return;
+      setColumns((prev) => prev.filter((column) => column.id !== data.columnId));
+    };
+    const onReordered = (data: { boardId?: string; columns?: any[] }) => {
+      if (!sameBoard(data)) return;
+      if (Array.isArray(data.columns) && data.columns.length > 0) {
+        replaceFromList(data.columns);
+        return;
+      }
+      load();
+    };
+
+    websocketClient.onColumnCreated(onCreated);
+    websocketClient.onColumnUpdated(onUpdated);
+    websocketClient.onColumnDeleted(onDeleted);
+    websocketClient.onColumnReordered(onReordered);
     return () => {
       cancelled = true;
+      websocketClient.offColumnCreated(onCreated);
+      websocketClient.offColumnUpdated(onUpdated);
+      websocketClient.offColumnDeleted(onDeleted);
+      websocketClient.offColumnReordered(onReordered);
     };
   }, [boardId]);
 
