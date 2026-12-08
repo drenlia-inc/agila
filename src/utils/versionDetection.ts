@@ -60,6 +60,10 @@ class VersionDetectionService {
   private sawDeploying = false;
   private lastPodCount = 0;
   private lastDeployState: DeployState = 'unknown';
+  /** True while the banner has been told a rollout is in progress. */
+  private deployingActive = false;
+  /** Newer fleet version already announced, so old-pod replies do not rewrite it. */
+  private announcedFleetVersion: string | null = null;
 
   setInitialVersion(version: string) {
     const wasInitialized = this.isInitialized;
@@ -84,32 +88,47 @@ class VersionDetectionService {
       ? signal.podCount
       : 0;
 
+    // A pod that has not heartbeated yet reports unknown. That is not
+    // "rollout finished". Treating it as finished hides the banner, and the
+    // next request to a pod that already sees mixed versions shows it again.
+    if (deployState === 'unknown') {
+      if ((!this.isInitialized || !this.initialVersion) && thisPodVersion) {
+        this.setInitialVersion(thisPodVersion);
+      }
+      return;
+    }
+
     this.lastDeployState = deployState;
     this.lastPodCount = podCount;
 
-    if (!this.isInitialized || !this.initialVersion) {
-      if (thisPodVersion) {
-        this.setInitialVersion(thisPodVersion);
-      }
-      if (deployState === 'deploying') {
-        this.sawDeploying = true;
-        this.notifyDeploying(true, fleetVersion);
-      }
-      return;
+    if ((!this.isInitialized || !this.initialVersion) && thisPodVersion) {
+      this.setInitialVersion(thisPodVersion);
     }
 
     if (deployState === 'deploying') {
       this.sawDeploying = true;
-      this.notifyDeploying(true, fleetVersion);
+      const pageVersion = this.initialVersion;
+      const newer =
+        fleetVersion && pageVersion && fleetVersion !== pageVersion ? fleetVersion : null;
+      const announce =
+        !this.deployingActive ||
+        (newer != null && newer !== this.announcedFleetVersion);
+      this.deployingActive = true;
+      if (newer) this.announcedFleetVersion = newer;
+      if (announce) {
+        this.notifyDeploying(true, newer || fleetVersion);
+      }
       return;
     }
 
-    this.notifyDeploying(false, fleetVersion);
-
-    if (deployState !== 'stable' || !fleetVersion) {
-      return;
+    const wasDeploying = this.deployingActive;
+    this.deployingActive = false;
+    this.announcedFleetVersion = null;
+    if (wasDeploying) {
+      this.notifyDeploying(false, fleetVersion);
     }
 
+    if (!fleetVersion) return;
     this.maybeNotifyStableUpgrade(fleetVersion);
   }
 
@@ -211,6 +230,8 @@ class VersionDetectionService {
     this.sawDeploying = false;
     this.lastPodCount = 0;
     this.lastDeployState = 'unknown';
+    this.deployingActive = false;
+    this.announcedFleetVersion = null;
     this.listeners = [];
     this.deployingListeners = [];
   }
