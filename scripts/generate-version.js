@@ -49,9 +49,7 @@ try {
 // Build timestamp (prefer env var from Docker build arg)
 const buildTime = process.env.BUILD_TIME || new Date().toISOString();
 
-// Product version is package.json. Do not take it from APP_VERSION — that env
-// var drifted (0.99-beta / 1.0.0) from the GitHub release. Next release: bump
-// package.json to 1.0.2 in the same change as the 1.0.2 tag.
+// Product version is package.json. Do not take it from APP_VERSION.
 // Example: 1.0.2-a1b2c3d
 const version = `${packageVersion}-${gitCommit}`;
 

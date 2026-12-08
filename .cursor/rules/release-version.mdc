@@ -11,12 +11,12 @@ Help and Admin → Licensing → License Status both show `version` from `GET /a
 
 ## Current numbers
 
-- `package.json` is still `0.99-beta`. That is what a build prints until it is bumped.
-- GitHub release **1.0.1** (2026-12-04, commit `b1f0b57`) is already published. Do not move that tag.
-- `main` has moved past `1.0.1`.
+- `package.json` `version` is the product version. It is **1.0.2**.
+- GitHub release **1.0.1** (2026-12-04, commit `b1f0b57`) stays where it is. Do not move that tag.
+- GitHub release **1.0.2** is the release cut on 2026-12-08 for the work after `1.0.1`.
 
 ## Next release
 
-The next published release is **1.0.2**.
+The next published release is **1.0.3**.
 
-When cutting it, bump `package.json` `version` to `1.0.2` (and the lockfile root version) in the same change as the `1.0.2` git tag. Do not tag a release while `package.json` still says `0.99-beta`.
+When cutting it, bump `package.json` `version` to `1.0.3` (and the lockfile root version) in the same change as the `1.0.3` git tag. Do not tag a release while `package.json` still says an older version.
