@@ -13,6 +13,7 @@ import { getTranslator } from '../utils/i18n.js';
 import { getTenantId, getRequestDatabase } from '../middleware/tenantRouting.js';
 import { invalidateOAuthConfigCache } from '../utils/oauthConfigCache.js';
 import { getTenantDomain } from '../utils/tenantDomain.js';
+import { getAppVersion } from '../utils/appVersion.js';
 import { clearSqlDebugSettingsCache } from '../utils/sqlDebugSettingsCache.js';
 // MIGRATED: Import sqlManager modules
 import { users as userQueries, settings as settingsQueries, licenseSettings as licenseSettingsQueries, auth as authQueries, adminUsers as adminUserQueries, helpers, health as healthQueries, boardParticipants as participantQueries } from '../utils/sqlManager/index.js';
@@ -199,7 +200,7 @@ router.get('/info', authenticateAdminPortal, async (req, res) => {
       domain: appUrlSetting || 'not-configured',
       hostname: hostname,
       tenantId: tenantId, // Include tenant ID in multi-tenant mode
-      version: process.env.APP_VERSION || '1.0.0',
+      version: await getAppVersion(db),
       environment: process.env.NODE_ENV || 'development',
       timestamp: new Date().toISOString()
     };
@@ -255,7 +256,7 @@ router.get('/inspect-snapshot', authenticateAdminPortal, async (req, res) => {
           domain: appUrlSetting || 'not-configured',
           hostname,
           tenantId,
-          version: process.env.APP_VERSION || '1.0.0',
+          version: await getAppVersion(db),
           environment: process.env.NODE_ENV || 'development',
           timestamp: new Date().toISOString()
         }
